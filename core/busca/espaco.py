@@ -34,7 +34,8 @@ EXTRAS_04_11 = ("adx_filtro_di", "adx_limiar", "adx_periodo", "adx_subindo",
                 "step_distancia_pct", "step_gatilho_pct", "trailing_pontos")
 
 # tipo de stop/alvo -> campo do perfil que recebe o valor
-CAMPO_STOP = {"pontos": "stop_pontos", "atr": "stop_atr_mult", "percentual": "stop_pct"}
+CAMPO_STOP = {"pontos": "stop_pontos", "atr": "stop_atr_mult", "percentual": "stop_pct",
+              "tecnico": "stop_folga_pct"}
 CAMPO_ALVO = {"pontos": "alvo_pontos", "atr": "alvo_atr_mult",
               "multiplicador": "alvo_razao", "percentual": "alvo_pct"}
 
@@ -55,6 +56,8 @@ class Combinacao:
     # que não variavam o período)
     stop_atr_periodo: int | None = None
     alvo_atr_periodo: int | None = None
+    # N candles of the technical stop (only with that type)
+    stop_candles: int | None = None
     # demais campos mineráveis da camada 4 ((campo, valor), ...) em ordem de
     # nome; vazio nas buscas antigas
     extras: tuple = ()
@@ -63,7 +66,7 @@ class Combinacao:
         """Identidade da combinação: JSON canônico, ordenado. Campo novo
         vazio não entra: a chave de uma busca antiga continua a mesma."""
         d = asdict(self)
-        for k in ("stop_atr_periodo", "alvo_atr_periodo"):
+        for k in ("stop_atr_periodo", "alvo_atr_periodo", "stop_candles"):
             if d[k] is None:
                 del d[k]
         if not d["extras"]:
@@ -83,6 +86,7 @@ class Combinacao:
         d = json.loads(chave)
         d.setdefault("stop_atr_periodo", None)
         d.setdefault("alvo_atr_periodo", None)
+        d.setdefault("stop_candles", None)
         d["extras"] = tuple(tuple(p) for p in d.get("extras") or ())
         d["dias"] = tuple(d["dias"])
         d["params"] = tuple(tuple(p) for p in d["params"])
@@ -127,13 +131,15 @@ class Espaco:
         # reabrem com o mesmo vetor que gravaram)
         self.com_periodo_atr = com_periodo_atr
 
-        def per(nome):
+        def per(nome, tipo="atr"):
             item = self.catalogo[nome]
             tipos = (self.faixas.get(nome) or item.padrao).get("tipos") or {}
-            return C.periodos_atr(tipos.get("atr")) if com_periodo_atr else None
+            return C.periodos_atr(tipos.get(tipo)) if com_periodo_atr else None
 
         self.stop_periodos = per("stop")
         self.alvo_periodos = per("alvo")
+        # the technical stop's N candles ride on the stop's period gene
+        self.stop_candles = per("stop", "tecnico")
         # demais campos da camada 4 (fechamento, ADX, proteções, limites…):
         # só nas buscas novas, como o período do ATR
         self.com_extras = com_extras
@@ -227,6 +233,8 @@ class Espaco:
                          for n in self.nomes_params),
             stop_atr_periodo=(self.stop_periodos[_escolher(g["stop_atr_per"], len(self.stop_periodos))]
                               if st == "atr" and self.stop_periodos else None),
+            stop_candles=(self.stop_candles[_escolher(g["stop_atr_per"], len(self.stop_candles))]
+                          if st == "tecnico" and self.stop_candles else None),
             alvo_atr_periodo=(self.alvo_periodos[_escolher(g["alvo_atr_per"], len(self.alvo_periodos))]
                               if at == "atr" and self.alvo_periodos else None),
             extras=self._decodificar_extras(g, ini, fim, at),
@@ -288,6 +296,8 @@ class Espaco:
             p["stop_atr_periodo"] = int(c.stop_atr_periodo)
         if c.alvo_atr_periodo is not None:
             p["alvo_atr_periodo"] = int(c.alvo_atr_periodo)
+        if c.stop_candles is not None:
+            p["stop_candles"] = int(c.stop_candles)
         p.update(dict(c.extras))
         return ExecutionProfile(**p)
 

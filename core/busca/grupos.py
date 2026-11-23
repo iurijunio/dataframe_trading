@@ -57,6 +57,7 @@ class _Indices:
         self.nomes = esp.nomes_params
         self.per_stop = {v: i for i, v in enumerate(esp.stop_periodos or [])}
         self.per_alvo = {v: i for i, v in enumerate(esp.alvo_periodos or [])}
+        self.per_cand = {v: i for i, v in enumerate(esp.stop_candles or [])}
         self.extras = {n: {v: i for i, v in enumerate(esp.extras_vals[n])}
                        for n in esp.nomes_extras}
 
@@ -70,7 +71,8 @@ def _traco(c: Combinacao, ix: _Indices) -> tuple[tuple, np.ndarray, int]:
     vet += [ix.stops.get(c.stop_tipo, {}).get(c.stop_valor, FORA),
             ix.alvos.get(c.alvo_tipo, {}).get(c.alvo_valor, FORA),
             # período do ATR (-1 sem ATR: igual entre combinações sem ele)
-            ix.per_stop.get(c.stop_atr_periodo, -1), ix.per_alvo.get(c.alvo_atr_periodo, -1)]
+            ix.per_stop.get(c.stop_atr_periodo, -1), ix.per_alvo.get(c.alvo_atr_periodo, -1),
+            ix.per_cand.get(c.stop_candles, -1)]
     ex = dict(c.extras)
     vet += [ix.extras[n].get(ex.get(n), FORA) for n in ix.extras]
     vet += [ix.horas.get(c.ini, FORA), ix.horas.get(c.fim, FORA)]
@@ -80,7 +82,8 @@ def _traco(c: Combinacao, ix: _Indices) -> tuple[tuple, np.ndarray, int]:
 
 def _limites(n_params: int, n_extras: int = 0) -> np.ndarray:
     return np.array([DEGRAUS_PARAM] * n_params
-                    + [DEGRAUS_GESTAO, DEGRAUS_GESTAO, DEGRAUS_PARAM, DEGRAUS_PARAM]
+                    # stop, target, the two ATR periods and the technical stop's candles
+                    + [DEGRAUS_GESTAO, DEGRAUS_GESTAO, DEGRAUS_PARAM, DEGRAUS_PARAM, DEGRAUS_PARAM]
                     + [DEGRAUS_PARAM] * n_extras
                     + [DEGRAUS_JANELA, DEGRAUS_JANELA])
 
@@ -153,6 +156,8 @@ def _resumo_membros(membros: list[dict], esp: Espaco, lider: Combinacao) -> dict
             vals["_stop_per"].append(c.stop_atr_periodo)
         if c.alvo_atr_periodo is not None:
             vals["_alvo_per"].append(c.alvo_atr_periodo)
+        if c.stop_candles is not None:
+            vals["_stop_cand"].append(c.stop_candles)
         for n, v in c.extras:
             if isinstance(v, (int, float)) and not isinstance(v, bool):
                 vals[n].append(v)
@@ -168,8 +173,8 @@ def agrupar(elites: list[dict], combos: list[dict], esp: Espaco) -> list[dict]:
      n_membros, mediana_obj, mediana_fr, faixas}.
     """
     ix = _Indices(esp)
-    d = len(ix.nomes) + 6 + len(ix.extras)
     lim = _limites(len(ix.nomes), len(ix.extras))
+    d = len(lim)        # one source: the vector `_traco` builds has this length
 
     tab = _Tabela()
     for c in combos:

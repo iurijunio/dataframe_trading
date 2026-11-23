@@ -11,6 +11,7 @@ from pathlib import Path
 import statistics
 
 from . import codigo, comandos, engine
+from .engine import levels
 from . import db_manager as db
 from . import diario
 from . import diario_ordens
@@ -640,14 +641,7 @@ def _plano_do_membro(con, variante_id):
 
 
 def _tem_stop(plano: dict) -> bool:
-    _, perfil = papel.perfil_do_plano(plano)
-    if perfil.stop_tipo == "atr":
-        # ATR com multiplicador ou período zero não coloca stop nenhum
-        return ((perfil.stop_atr_mult or 0) > 0
-                and (perfil.stop_atr_periodo or 0) > 0)
-    if perfil.stop_tipo == "percentual":
-        return (perfil.stop_pct or 0) > 0
-    return (perfil.stop_pontos or 0) > 0
+    return levels.has_stop(papel.perfil_do_plano(plano)[1])
 
 
 def _falhas_da_conferencia(con, ligacao_id, estrategia):
@@ -866,7 +860,7 @@ def custo_de_um_stop(ligacao_id: int, contratos: int, *, conta: str = "demo",
         if plano is None:
             return {"reais": None, "pct_limite": None}
         _, perfil = papel.perfil_do_plano(plano)
-        if perfil.stop_tipo in ("atr", "percentual"):
+        if perfil.stop_tipo in ("atr", "percentual", "tecnico"):
             # stop sem tamanho fixo em pontos: a mediana vem do stop real
             # de cada entrada, como no ATR
             dists = [r[0] for r in con.execute(

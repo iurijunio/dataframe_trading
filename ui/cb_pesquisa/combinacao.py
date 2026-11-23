@@ -67,6 +67,7 @@ def perfil_do_menu(v: dict, m: dict) -> ExecutionProfile:
         stop_atr_periodo=v.get("stop_atr_periodo") or 20,
         stop_atr_mult=v.get("stop_atr_mult") or 0,
         stop_pct=v.get("stop_pct") or 0,
+        stop_candles=v.get("stop_candles") or 1, stop_folga_pct=v.get("stop_folga_pct") or 0,
         max_barras=m.get("e-max-barras") or 0,
         limite_ganho_contrato=m.get("e-lim-ganho") or 0,
         limite_perda_contrato=m.get("e-lim-perda") or 0,
@@ -85,7 +86,7 @@ def perfil_do_menu(v: dict, m: dict) -> ExecutionProfile:
 # parâmetros da estratégia).
 VAL_DO_PERFIL = ("adx_periodo", "adx_limiar", "adx_filtro_di", "adx_subindo",
                  "alvo_atr_periodo", "alvo_atr_mult", "alvo_pct", "stop_atr_periodo",
-                 "stop_atr_mult", "stop_pct", "stop_pontos", "alvo_pontos", "alvo_razao",
+                 "stop_atr_mult", "stop_pct", "stop_candles", "stop_folga_pct", "stop_pontos", "alvo_pontos", "alvo_razao",
                  "breakeven_pct", "step_gatilho_pct", "step_distancia_pct",
                  "trailing_pontos")
 PROTECOES = ("breakeven_pct", "step_gatilho_pct", "step_distancia_pct", "trailing_pontos")

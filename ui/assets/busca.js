@@ -406,7 +406,7 @@
   }
   function itemPor(nome) { return D.espaco.itens.filter(function (it) { return it.nome === nome; })[0]; }
   function minera(it) { return it.onde !== 'extra' || rasc[it.nome].minerar !== false; }
-  var NOME_TIPO = {pontos: 'pontos', atr: 'ATR', percentual: 'porcentagem', multiplicador: 'vezes o stop'};
+  var NOME_TIPO = {pontos: 'pontos', atr: 'ATR', percentual: 'porcentagem', multiplicador: 'vezes o stop', tecnico: 'candles (técnico)'};
 
   function iniciarRasc() {
     rasc = {};
@@ -500,11 +500,11 @@
     function f(rot, aria, val, extra) { var id = 'b-ei' + (++uid); return '<label for="' + id + '">' + rot + '<input id="' + id + '" class="b-inp b-lk b-etpf" value="' + esc(numTxt(val)) + '" aria-label="' + esc(aria) + '" ' + d + ' ' + extra + '></label>'; }
     var h = '<div class="b-ecard' + (ft.on ? ' on' : '') + '" id="b-cd-' + cid + '" role="group" aria-label="' + esc(nome) + '">' +
       '<div class="b-ecard-h"><button type="button" class="b-chip b-lk" ' + d + ' data-tg="1" aria-pressed="' + !!ft.on + '">' + esc(cap(o.rotulo)) + '</button><span class="n" id="b-cn-' + cid + '"></span></div>' +
-      '<div class="b-ecard-r">' + (ft.periodo ? '<span class="b-ecard-k">múltiplo</span>' : '') +
+      '<div class="b-ecard-r">' + (ft.periodo ? '<span class="b-ecard-k">' + (o.tipo === 'tecnico' ? 'folga %' : 'múltiplo') + '</span>' : '') +
       f('de', nome + ', de', ft.de, 'data-f="de"') + f('até', nome + ', até', ft.ate, 'data-f="ate"') + f('passo', nome + ', passo', ft.passo, 'data-f="passo"') + '</div>';
     if (ft.periodo) {
-      var pr = 'Período do ATR do ' + it.rotulo.toLowerCase();
-      h += '<div class="b-ecard-r"><span class="b-ecard-k">período</span>' +
+      var pr = o.tipo === 'tecnico' ? 'Candles do stop técnico' : 'Período do ATR do ' + it.rotulo.toLowerCase();
+      h += '<div class="b-ecard-r"><span class="b-ecard-k">' + (o.tipo === 'tecnico' ? 'candles' : 'período') + '</span>' +
         f('de', pr + ', de', ft.periodo.de, 'data-f="per.de"') + f('até', pr + ', até', ft.periodo.ate, 'data-f="per.ate"') +
         f('passo', pr + ', passo', ft.periodo.passo, 'data-f="per.passo"') + '</div>';
     }

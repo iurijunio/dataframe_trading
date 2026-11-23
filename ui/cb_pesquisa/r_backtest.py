@@ -95,6 +95,7 @@ def register(app):
             stop_atr_periodo=v.get("stop_atr_periodo") or 20,
             stop_atr_mult=v.get("stop_atr_mult") or 0,
             stop_pct=v.get("stop_pct") or 0,
+            stop_candles=v.get("stop_candles") or 1, stop_folga_pct=v.get("stop_folga_pct") or 0,
             breakeven_pct=v.get("breakeven_pct") or 0,
             step_gatilho_pct=v.get("step_gatilho_pct") or 0,
             step_distancia_pct=v.get("step_distancia_pct") or 0,

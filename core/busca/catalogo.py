@@ -66,6 +66,10 @@ ATR_PERIODO = {"de": 5, "ate": 60, "passo": 5}
 STOP_TIPOS = {
     "atr": {"on": True, "de": 0.25, "ate": 6.0, "passo": 0.25, "periodo": dict(ATR_PERIODO)},
     "percentual": {"on": True, "de": 0.05, "ate": 1.50, "passo": 0.05},
+    # technical stop: the value is the folga %, the "periodo" sub-range the N
+    # candles. Off by default, so existing searches do not change.
+    "tecnico": {"on": False, "de": 0, "ate": 50, "passo": 10,
+                "periodo": {"de": 1, "ate": 5, "passo": 1}},
     # stop em pontos = 0: o kernel trata como "sem stop" (sai pela saída da
     # estratégia, tempo máximo ou fechamento)
     "sem": {"on": False},
@@ -85,7 +89,7 @@ ALVO_TIPOS = {
 JA_NA_BUSCA = {"timeframe", "entrada_inicio", "entrada_fim", "dias_semana", "direcao",
                "alvo_tipo", "alvo_pontos", "alvo_atr_periodo", "alvo_atr_mult",
                "alvo_razao", "alvo_pct", "stop_tipo", "stop_pontos", "stop_atr_periodo",
-               "stop_atr_mult", "stop_pct"}
+               "stop_atr_mult", "stop_pct", "stop_candles", "stop_folga_pct"}
 # custo e tamanho não são vantagem a achar: são fatos da conta
 NAO_MINERAVEIS = {"corretagem_por_contrato", "emolumentos_por_contrato", "slippage_ticks",
                   "modo_posicao", "contratos", "risco_por_trade", "capital_inicial",

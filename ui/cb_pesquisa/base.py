@@ -39,6 +39,9 @@ _SCHEMA_EXECUCAO_META = {
     # porcentagem do preco de entrada: passo de centesimo de ponto percentual
     "alvo_pct": {"default": 1.0, "step": 0.01, "tipo": "float"},
     "stop_pct": {"default": 0.5, "step": 0.01, "tipo": "float"},
+    # technical stop: N candles behind the entry and a folga in % of their range
+    "stop_candles": {"default": 1, "step": 1, "tipo": "int"},
+    "stop_folga_pct": {"default": 0.0, "step": 5, "tipo": "float"},
     # filtro de mercado (ADX): 0 = desligado, e o zero ser mineravel e o
     # que deixa medir ligado x desligado na mesma varredura
     "adx_periodo": {"default": 0, "step": 1, "tipo": "int"},

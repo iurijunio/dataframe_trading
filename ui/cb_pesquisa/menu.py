@@ -9,6 +9,7 @@ from core import ativo as ativo_mod
 from core.wfa_runner import VARREDURA
 from core import optimizer
 from core.optimizer import MINERACAO
+from ui import texts
 
 from .. import data as D
 from ..components import controls
@@ -112,8 +113,10 @@ def _n(v) -> str:
 
 def resumo_gestao(stop_tipo, alvo_tipo, stop, alvo, trailing,
                   stop_atr=(None, None), stop_pct=None, alvo_atr=(None, None),
-                  alvo_razao=None, alvo_pct=None) -> str:
-    if stop_tipo == "atr":
+                  alvo_razao=None, alvo_pct=None, stop_tec=(None, None)) -> str:
+    if stop_tipo == "tecnico":
+        s = texts.RESUMO_STOP_TECNICO.format(candles=_n(stop_tec[0]), folga=_n(stop_tec[1]))
+    elif stop_tipo == "atr":
         s = f"stop ATR {_n(stop_atr[0])}×{_n(stop_atr[1])}"
     elif stop_tipo == "percentual":
         s = f"stop {_n(stop_pct)}%"
@@ -198,7 +201,7 @@ ENTRADAS_RESUMO = [
     ("e-stop-tipo", "value"), ("e-alvo-tipo", "value"),
     *[({"type": "val", "p": p}, "value")
       for p in ("stop_pontos", "alvo_pontos", "trailing_pontos",
-                "stop_atr_periodo", "stop_atr_mult", "stop_pct",
+                "stop_atr_periodo", "stop_atr_mult", "stop_pct", "stop_candles", "stop_folga_pct",
                 "alvo_atr_periodo", "alvo_atr_mult", "alvo_razao", "alvo_pct",
                 "breakeven_pct", "step_gatilho_pct", "step_distancia_pct")],
     ("e-max-barras", "value"),
@@ -219,7 +222,7 @@ ENTRADAS_RESUMO = [
 
 
 def resumos(stop_tipo, alvo_tipo, stop, alvo, trailing, s_atr_p, s_atr_m,
-            s_pct, a_atr_p, a_atr_m, a_razao, a_pct, breakeven, gatilho, trava,
+            s_pct, s_cand, s_folga, a_atr_p, a_atr_m, a_razao, a_pct, breakeven, gatilho, trava,
             max_barras, regua, adx_p, adx_l, ini, fim, fech, dias, min_ops,
             ganho, perda, ops, prej, corretagem, emolumentos, slippage,
             modo_pos, contratos, risco, capital, simbolo):
@@ -228,7 +231,7 @@ def resumos(stop_tipo, alvo_tipo, stop, alvo, trailing, s_atr_p, s_atr_m,
     por_grupo = {
         "gestao": resumo_gestao(stop_tipo, alvo_tipo, stop, alvo, trailing,
                                 (s_atr_p, s_atr_m), s_pct, (a_atr_p, a_atr_m),
-                                a_razao, a_pct),
+                                a_razao, a_pct, (s_cand, s_folga)),
         "protecoes": resumo_protecoes(breakeven, gatilho, trava, max_barras),
         "filtro-mercado": resumo_filtro_mercado(regua, adx_p, adx_l),
         "janela": resumo_janela(ini, fim, fech, dias),

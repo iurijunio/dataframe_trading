@@ -45,11 +45,11 @@ import numpy as np
 from . import ativo, codigo
 from .captura import PREFIXO_RECONFERENCIA
 from . import db_manager as db
-from . import engine
-from . import metrics
+from . import engine, metrics
 from . import plano as _plano
 from . import variantes as V
 from .engine import kernel as K
+from .engine.levels import stop_lookback
 from .engine.execution import (TIMEFRAMES, ExecutionProfile, _minutes,
                                prepare_bars, run_strategy)
 from .wfa_runner import CAMPOS_EXECUCAO_NOMES
@@ -139,7 +139,7 @@ def pregoes_de_aquecimento(estrategia_mod, params: dict,
                    and isinstance(v, (int, float)) and not isinstance(v, bool)
                    and float(v).is_integer()]
         maior = max(valores, default=0)
-    atr = max(perfil.stop_atr_periodo if perfil.stop_tipo == "atr" else 0,
+    atr = max(stop_lookback(perfil),
               perfil.alvo_atr_periodo if perfil.alvo_tipo == "atr" else 0)
     adx = (2 * int(perfil.adx_periodo) - 2) if perfil.adx_periodo else 0
     return math.ceil((maior * min_tf + atr * min_tf + adx * min_tf)

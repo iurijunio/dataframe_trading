@@ -13,6 +13,8 @@ o da ficha sejam o mesmo — "compra e venda", e não "ambas" num lugar e
 
 from __future__ import annotations
 
+from ui import texts
+
 DIAS = [("seg", 1), ("ter", 2), ("qua", 3), ("qui", 4), ("sex", 5)]
 
 OPCOES = {
@@ -22,7 +24,8 @@ OPCOES = {
                   ("múltiplo do stop", "multiplicador"),
                   ("porcentagem do preço", "percentual")],
     "stop_tipo": [("pontos fixos", "pontos"), ("múltiplo de ATR", "atr"),
-                  ("porcentagem do preço", "percentual")],
+                  ("porcentagem do preço", "percentual"),
+                  (texts.STOP_TECNICO, "tecnico")],
     "modo_posicao": [("contratos fixos", "contratos_fixos"),
                      ("risco fixo", "risco_fixo")],
     # o rotulo ja diz a regua inteira: o value e so a chave do motor
@@ -80,6 +83,8 @@ CAMPOS: dict[str, tuple] = {
     "stop_atr_mult": ("Gestão", "stop · ATR multiplicador", "num", ("stop_tipo", "atr")),
     "stop_pct": ("Gestão", "stop · % do preço de entrada", "pct_preco",
                  ("stop_tipo", "percentual")),
+    "stop_candles": ("Gestão", texts.FICHA_STOP_CANDLES, "int", ("stop_tipo", "tecnico")),
+    "stop_folga_pct": ("Gestão", texts.FICHA_STOP_FOLGA, "num", ("stop_tipo", "tecnico")),
 
     "breakeven_pct": ("Proteções", "breakeven · gatilho", "pct_alvo"),
     "step_gatilho_pct": ("Proteções", "stop móvel · gatilho", "pct_alvo"),

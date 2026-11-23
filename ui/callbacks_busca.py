@@ -23,6 +23,7 @@ from core.busca import banco, controle, detalhe, projecao
 from core.busca import catalogo as cat
 from core.busca.espaco import CAMPO_ALVO, CAMPO_STOP, Espaco
 from strategies import registry
+from ui import texts
 
 from .callbacks import (MENU_COMBINACAO, MENU_PERFIL, _menu_atual, _simbolo,
                         menu_do_perfil, perfil_da_busca)
@@ -168,7 +169,7 @@ def _itens_espaco(estrategia: str, simbolo: str, faixas: dict,
             d["opcoes"] = [{"valor": v, "rotulo": projecao.DIAS[v]} for v in it.padrao["valores"]]
         elif it.tipo == "gestao":
             nomes = {"pontos": "pontos", "atr": "ATR", "percentual": "%",
-                     "multiplicador": "× stop", "sem": f"sem {it.nome}"}
+                     "multiplicador": "× stop", "tecnico": texts.BUSCA_STOP_TECNICO, "sem": f"sem {it.nome}"}
             casas = {"pontos": None, "atr": 2, "percentual": 2, "multiplicador": 1}
             d["opcoes"] = [{"tipo": t, "rotulo": nomes[t], **ff}
                            for t, ff in f["tipos"].items()]

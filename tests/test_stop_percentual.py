@@ -16,7 +16,8 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from core import optimizer  # noqa: E402
-from core.engine.execution import ExecutionProfile, _nivel_pct, backtest  # noqa: E402
+from core.engine.execution import ExecutionProfile, backtest  # noqa: E402
+from core.engine.levels import pct_level  # noqa: E402
 from strategies.base import Signals, empty_like  # noqa: E402
 from tests.test_engine import WIN  # noqa: E402
 from tests.test_kernel_stop_vigente import _barras  # noqa: E402
@@ -58,19 +59,19 @@ CAI_210K = [
 # ------------------------------------------------------------ distância
 def test_meio_por_cento_de_210_mil_sao_1050_pontos_no_tick_5():
     """O exemplo da tela: 0,50% de 210.000 = 1.050, já múltiplo de 5."""
-    d = _nivel_pct(np.array([210000]), 0.5, 5)
+    d = pct_level(np.array([210000]), 0.5, 5)
     assert d.tolist() == [1050]
 
 
 def test_distancia_arredonda_para_longe_da_entrada_no_tick():
     """1.052,5 -> 1.053 ao inteiro -> 1.055 ao tick 5 (para cima, longe).
     Cortar para 1.050 deixaria o stop mais perto do que foi pedido."""
-    d = _nivel_pct(np.array([210000]), 0.5012, 5)
+    d = pct_level(np.array([210000]), 0.5012, 5)
     assert d.tolist() == [1055]
 
 
 def test_pct_zero_e_sem_protecao():
-    assert _nivel_pct(np.array([210000, 210000]), 0, 5).tolist() == [0, 0]
+    assert pct_level(np.array([210000, 210000]), 0, 5).tolist() == [0, 0]
 
 
 def test_stop_percentual_na_compra_sai_da_abertura_da_entrada():

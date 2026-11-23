@@ -111,7 +111,7 @@ def _hora_dia(esp, campeao: Combinacao, membros, perfil_base, ficha, fim_otim, p
     for m in membros:
         c = Combinacao.de_chave(m["combo"])
         k = (c.timeframe, c.params, c.direcao, c.stop_tipo, c.stop_valor,
-             c.alvo_tipo, c.alvo_valor, c.stop_atr_periodo, c.alvo_atr_periodo,
+             c.alvo_tipo, c.alvo_valor, c.stop_atr_periodo, c.alvo_atr_periodo, c.stop_candles,
              tuple(p for p in c.extras if p[0] != "fechamento"))
         if k not in vistos:
             vistos.add(k)
@@ -217,6 +217,9 @@ def _espalhamento(esp, campeao: Combinacao, membros, faixas: dict | None):
     if campeao.stop_atr_periodo is not None and esp.stop_periodos:
         linha("Stop (ATR período)", "_stop_per", esp.stop_periodos,
               [c.stop_atr_periodo for c in combos], campeao.stop_atr_periodo)
+    if campeao.stop_candles is not None and esp.stop_candles:
+        linha("Stop (candles)", "_stop_cand", esp.stop_candles,
+              [c.stop_candles for c in combos], campeao.stop_candles)
     if campeao.alvo_atr_periodo is not None and esp.alvo_periodos:
         linha("Alvo (ATR período)", "_alvo_per", esp.alvo_periodos,
               [c.alvo_atr_periodo for c in combos], campeao.alvo_atr_periodo)
@@ -341,7 +344,8 @@ def regiao_para_varredura(busca_id: int, casa_fina: str) -> dict:
             pal[camp.alvo_tipo]["passo"], camp.alvo_valor)
     for campo, v, lista, attr in (
             ("stop_atr_periodo", camp.stop_atr_periodo, esp.stop_periodos, "stop_atr_periodo"),
-            ("alvo_atr_periodo", camp.alvo_atr_periodo, esp.alvo_periodos, "alvo_atr_periodo")):
+            ("alvo_atr_periodo", camp.alvo_atr_periodo, esp.alvo_periodos, "alvo_atr_periodo"),
+            ("stop_candles", camp.stop_candles, esp.stop_candles, "stop_candles")):
         if v is not None and lista:
             campos[campo] = faixa([getattr(x, attr) for x in combos if getattr(x, attr) is not None]
                                   + vizinhos(lista, v, DEGRAUS_PARAM), 1, v)

@@ -33,7 +33,7 @@ def register(app):
         Output("blk-alvo-pontos", "style"), Output("blk-alvo-atr", "style"),
         Output("blk-alvo-razao", "style"), Output("blk-alvo-pct", "style"),
         Output("blk-stop-pontos", "style"), Output("blk-stop-atr", "style"),
-        Output("blk-stop-pct", "style"),
+        Output("blk-stop-pct", "style"), Output("blk-stop-tecnico", "style"),
         Input("e-alvo-tipo", "value"), Input("e-stop-tipo", "value"),
     )
     def tipos(alvo, stop):
@@ -43,9 +43,10 @@ def register(app):
                 VISIVEL_GRADE if alvo == "atr" else OCULTO,
                 VISIVEL if alvo == "multiplicador" else OCULTO,
                 VISIVEL if alvo == "percentual" else OCULTO,
-                OCULTO if stop in ("atr", "percentual") else VISIVEL,
+                OCULTO if stop in ("atr", "percentual", "tecnico") else VISIVEL,
                 VISIVEL_GRADE if stop == "atr" else OCULTO,
-                VISIVEL if stop == "percentual" else OCULTO)
+                VISIVEL if stop == "percentual" else OCULTO,
+                VISIVEL_GRADE if stop == "tecnico" else OCULTO)
 
     # ------------------------------------------------- backtest ou mineração
     @app.callback(

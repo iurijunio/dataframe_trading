@@ -351,7 +351,7 @@ def test_virada_nunca_atravessa_o_dia():
     out = K.allocate_outputs(n)
     z = np.zeros(n, dtype=np.int64)
     nt, _, _ = K.run(preco, preco + 5, preco - 5, preco, um, um, zero, dia,
-                     el, es, es.copy(), el.copy(), z, z, z, z, z, z,
+                     el, es, es.copy(), el.copy(), z, z, z, z, z, z, z, z, z, z, z,
                      True, True, True, 0, 0, 0, 0, 0, 0,
                      out["entry_i"], out["exit_i"], out["side"], out["entry_px"],
                      out["exit_px"], out["reason"], out["mae"], out["mfe"],
@@ -362,7 +362,7 @@ def test_virada_nunca_atravessa_o_dia():
     # no mesmo dia a mesma virada acontece (prova de que o teste vira)
     dia[:] = 0
     nt, _, _ = K.run(preco, preco + 5, preco - 5, preco, um, um, zero, dia,
-                     el, es, es.copy(), el.copy(), z, z, z, z, z, z,
+                     el, es, es.copy(), el.copy(), z, z, z, z, z, z, z, z, z, z, z,
                      True, True, True, 0, 0, 0, 0, 0, 0,
                      out["entry_i"], out["exit_i"], out["side"], out["entry_px"],
                      out["exit_px"], out["reason"], out["mae"], out["mfe"],

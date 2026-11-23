@@ -35,6 +35,12 @@ backtest honesto de um bonito):
 
 8. O kernel devolve trades em PONTOS. Dinheiro, contratos e capital entram
    depois, em metrics.py.
+
+9. Stop, target, breakeven and step arrive once per SIDE (`*_short` for the
+   short): a technical stop sits below the lows for a long and above the
+   highs for a short. Stop types that do not depend on the side pass the
+   same array twice. The side is only known here (with `virar` it comes
+   from the open position), which is why the choice lives in the kernel.
 """
 
 from __future__ import annotations
@@ -94,6 +100,7 @@ def run(
     in_entry_window, arm_window, is_close_time, day_id,
     entry_long, entry_short, exit_long, exit_short,
     sl_points, tp_points, be_trigger, step_trigger, step_dist, trail_dist,
+    sl_short, tp_short, be_short, step_trigger_short, step_dist_short,
     allow_long, allow_short, virar,
     max_trades_day, max_losses_day, daily_stop, daily_target,
     max_bars, slippage,
@@ -171,21 +178,33 @@ def run(
         pend_exit = False
 
         # ------------------------------------------ 2. entrada, na abertura
+        # the levels are per side (rule 9); a negative stop distance means
+        # the entry open is already beyond the stop: the trade is not taken
         if pos == 0 and pend_entry != 0 and in_entry_window[i] and blocked == 0:
-            pos = pend_entry
-            entry_i = i
-            entry_px = _fill(open_[i], pos, slippage, True)
-            sl = sl_points[i]
-            tp = tp_points[i]
-            stop_px = entry_px - pos * sl if sl > 0 else 0
-            tgt_px = entry_px + pos * tp if tp > 0 else 0
-            best = entry_px
-            mae = 0
-            mfe = 0
-            t_be = be_trigger[i]
-            t_step = step_trigger[i]
-            d_step = step_dist[i]
-            d_trail = trail_dist[i]
+            if pend_entry == 1:
+                sl = sl_points[i]
+            else:
+                sl = sl_short[i]
+            if sl >= 0:
+                pos = pend_entry
+                entry_i = i
+                entry_px = _fill(open_[i], pos, slippage, True)
+                if pos == 1:
+                    tp = tp_points[i]
+                    t_be = be_trigger[i]
+                    t_step = step_trigger[i]
+                    d_step = step_dist[i]
+                else:
+                    tp = tp_short[i]
+                    t_be = be_short[i]
+                    t_step = step_trigger_short[i]
+                    d_step = step_dist_short[i]
+                stop_px = entry_px - pos * sl if sl > 0 else 0
+                tgt_px = entry_px + pos * tp if tp > 0 else 0
+                best = entry_px
+                mae = 0
+                mfe = 0
+                d_trail = trail_dist[i]
         pend_entry = 0
 
         # ------------------------------------------- 3. gestao dentro da barra

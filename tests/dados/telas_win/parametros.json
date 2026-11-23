@@ -1518,6 +1518,10 @@
                 {
                  "label": "porcentagem do preço",
                  "value": "percentual"
+                },
+                {
+                 "label": "Stop técnico (N candles)",
+                 "value": "tecnico"
                 }
                ],
                "value": "pontos"
@@ -2351,6 +2355,433 @@
              "type": "Div"
             },
             "id": "blk-stop-pct",
+            "style": {
+             "display": "none"
+            }
+           },
+           "type": "Div"
+          },
+          {
+           "ns": "dash_html_components",
+           "props": {
+            "children": [
+             {
+              "ns": "dash_html_components",
+              "props": {
+               "children": [
+                {
+                 "ns": "dash_html_components",
+                 "props": {
+                  "children": [
+                   {
+                    "ns": "dash_html_components",
+                    "props": {
+                     "children": [
+                      {
+                       "ns": "dash_html_components",
+                       "props": {
+                        "children": "Candles",
+                        "className": "fld-label"
+                       },
+                       "type": "Label"
+                      },
+                      {
+                       "ns": "dash_html_components",
+                       "props": {
+                        "aria-label": "quantos candles antes da entrada formam o stop. 1 = só o candle do sinal; a compra fica abaixo da menor mínima deles, a venda acima da maior máxima",
+                        "children": "?",
+                        "className": "dica-mark",
+                        "data-dica": "quantos candles antes da entrada formam o stop. 1 = só o candle do sinal; a compra fica abaixo da menor mínima deles, a venda acima da maior máxima",
+                        "role": "button",
+                        "tabIndex": "0"
+                       },
+                       "type": "Span"
+                      }
+                     ],
+                     "className": "fld-rot"
+                    },
+                    "type": "Span"
+                   },
+                   {
+                    "ns": "dash_core_components",
+                    "props": {
+                     "className": "opt-toggle",
+                     "id": {
+                      "p": "stop_candles",
+                      "type": "opt-on"
+                     },
+                     "options": [
+                      {
+                       "label": "minerar",
+                       "value": "on"
+                      }
+                     ],
+                     "value": []
+                    },
+                    "type": "Checklist"
+                   }
+                  ],
+                  "className": "fld-top"
+                 },
+                 "type": "Div"
+                },
+                {
+                 "ns": "dash_html_components",
+                 "props": {
+                  "children": {
+                   "ns": "dash_core_components",
+                   "props": {
+                    "className": "inp",
+                    "debounce": true,
+                    "id": {
+                     "p": "stop_candles",
+                     "type": "val"
+                    },
+                    "min": 1,
+                    "step": 1,
+                    "type": "number",
+                    "value": 1
+                   },
+                   "type": "Input"
+                  },
+                  "id": {
+                   "p": "stop_candles",
+                   "type": "valwrap"
+                  }
+                 },
+                 "type": "Div"
+                },
+                null,
+                {
+                 "ns": "dash_html_components",
+                 "props": {
+                  "children": [
+                   {
+                    "ns": "dash_html_components",
+                    "props": {
+                     "children": [
+                      {
+                       "ns": "dash_html_components",
+                       "props": {
+                        "children": "de",
+                        "className": "opt-k"
+                       },
+                       "type": "Span"
+                      },
+                      {
+                       "ns": "dash_core_components",
+                       "props": {
+                        "className": "inp",
+                        "debounce": true,
+                        "id": {
+                         "k": "de",
+                         "p": "stop_candles",
+                         "type": "opt"
+                        },
+                        "min": 1,
+                        "step": 1,
+                        "type": "number",
+                        "value": 1
+                       },
+                       "type": "Input"
+                      }
+                     ]
+                    },
+                    "type": "Div"
+                   },
+                   {
+                    "ns": "dash_html_components",
+                    "props": {
+                     "children": [
+                      {
+                       "ns": "dash_html_components",
+                       "props": {
+                        "children": "passo",
+                        "className": "opt-k"
+                       },
+                       "type": "Span"
+                      },
+                      {
+                       "ns": "dash_core_components",
+                       "props": {
+                        "className": "inp",
+                        "debounce": true,
+                        "id": {
+                         "k": "passo",
+                         "p": "stop_candles",
+                         "type": "opt"
+                        },
+                        "min": null,
+                        "step": 1,
+                        "type": "number",
+                        "value": 1
+                       },
+                       "type": "Input"
+                      }
+                     ]
+                    },
+                    "type": "Div"
+                   },
+                   {
+                    "ns": "dash_html_components",
+                    "props": {
+                     "children": [
+                      {
+                       "ns": "dash_html_components",
+                       "props": {
+                        "children": "até",
+                        "className": "opt-k"
+                       },
+                       "type": "Span"
+                      },
+                      {
+                       "ns": "dash_core_components",
+                       "props": {
+                        "className": "inp",
+                        "debounce": true,
+                        "id": {
+                         "k": "ate",
+                         "p": "stop_candles",
+                         "type": "opt"
+                        },
+                        "min": null,
+                        "step": 1,
+                        "type": "number",
+                        "value": 10
+                       },
+                       "type": "Input"
+                      }
+                     ]
+                    },
+                    "type": "Div"
+                   }
+                  ],
+                  "className": "opt",
+                  "id": {
+                   "p": "stop_candles",
+                   "type": "optrow"
+                  },
+                  "style": {
+                   "display": "none"
+                  }
+                 },
+                 "type": "Div"
+                }
+               ],
+               "className": "fld"
+              },
+              "type": "Div"
+             },
+             {
+              "ns": "dash_html_components",
+              "props": {
+               "children": [
+                {
+                 "ns": "dash_html_components",
+                 "props": {
+                  "children": [
+                   {
+                    "ns": "dash_html_components",
+                    "props": {
+                     "children": [
+                      {
+                       "ns": "dash_html_components",
+                       "props": {
+                        "children": "Folga %",
+                        "className": "fld-label"
+                       },
+                       "type": "Label"
+                      },
+                      {
+                       "ns": "dash_html_components",
+                       "props": {
+                        "aria-label": "folga além do stop, em % da altura do conjunto de candles (máxima − mínima). Ex.: candles de 200 pts e 10% = 20 pts a mais. 0 = colado na mínima/máxima",
+                        "children": "?",
+                        "className": "dica-mark",
+                        "data-dica": "folga além do stop, em % da altura do conjunto de candles (máxima − mínima). Ex.: candles de 200 pts e 10% = 20 pts a mais. 0 = colado na mínima/máxima",
+                        "role": "button",
+                        "tabIndex": "0"
+                       },
+                       "type": "Span"
+                      }
+                     ],
+                     "className": "fld-rot"
+                    },
+                    "type": "Span"
+                   },
+                   {
+                    "ns": "dash_core_components",
+                    "props": {
+                     "className": "opt-toggle",
+                     "id": {
+                      "p": "stop_folga_pct",
+                      "type": "opt-on"
+                     },
+                     "options": [
+                      {
+                       "label": "minerar",
+                       "value": "on"
+                      }
+                     ],
+                     "value": []
+                    },
+                    "type": "Checklist"
+                   }
+                  ],
+                  "className": "fld-top"
+                 },
+                 "type": "Div"
+                },
+                {
+                 "ns": "dash_html_components",
+                 "props": {
+                  "children": {
+                   "ns": "dash_core_components",
+                   "props": {
+                    "className": "inp",
+                    "debounce": true,
+                    "id": {
+                     "p": "stop_folga_pct",
+                     "type": "val"
+                    },
+                    "min": 0,
+                    "step": 1,
+                    "type": "number",
+                    "value": 0
+                   },
+                   "type": "Input"
+                  },
+                  "id": {
+                   "p": "stop_folga_pct",
+                   "type": "valwrap"
+                  }
+                 },
+                 "type": "Div"
+                },
+                null,
+                {
+                 "ns": "dash_html_components",
+                 "props": {
+                  "children": [
+                   {
+                    "ns": "dash_html_components",
+                    "props": {
+                     "children": [
+                      {
+                       "ns": "dash_html_components",
+                       "props": {
+                        "children": "de",
+                        "className": "opt-k"
+                       },
+                       "type": "Span"
+                      },
+                      {
+                       "ns": "dash_core_components",
+                       "props": {
+                        "className": "inp",
+                        "debounce": true,
+                        "id": {
+                         "k": "de",
+                         "p": "stop_folga_pct",
+                         "type": "opt"
+                        },
+                        "min": 0,
+                        "step": 1,
+                        "type": "number",
+                        "value": 0
+                       },
+                       "type": "Input"
+                      }
+                     ]
+                    },
+                    "type": "Div"
+                   },
+                   {
+                    "ns": "dash_html_components",
+                    "props": {
+                     "children": [
+                      {
+                       "ns": "dash_html_components",
+                       "props": {
+                        "children": "passo",
+                        "className": "opt-k"
+                       },
+                       "type": "Span"
+                      },
+                      {
+                       "ns": "dash_core_components",
+                       "props": {
+                        "className": "inp",
+                        "debounce": true,
+                        "id": {
+                         "k": "passo",
+                         "p": "stop_folga_pct",
+                         "type": "opt"
+                        },
+                        "min": null,
+                        "step": 1,
+                        "type": "number",
+                        "value": 5
+                       },
+                       "type": "Input"
+                      }
+                     ]
+                    },
+                    "type": "Div"
+                   },
+                   {
+                    "ns": "dash_html_components",
+                    "props": {
+                     "children": [
+                      {
+                       "ns": "dash_html_components",
+                       "props": {
+                        "children": "até",
+                        "className": "opt-k"
+                       },
+                       "type": "Span"
+                      },
+                      {
+                       "ns": "dash_core_components",
+                       "props": {
+                        "className": "inp",
+                        "debounce": true,
+                        "id": {
+                         "k": "ate",
+                         "p": "stop_folga_pct",
+                         "type": "opt"
+                        },
+                        "min": null,
+                        "step": 1,
+                        "type": "number",
+                        "value": 50
+                       },
+                       "type": "Input"
+                      }
+                     ]
+                    },
+                    "type": "Div"
+                   }
+                  ],
+                  "className": "opt",
+                  "id": {
+                   "p": "stop_folga_pct",
+                   "type": "optrow"
+                  },
+                  "style": {
+                   "display": "none"
+                  }
+                 },
+                 "type": "Div"
+                }
+               ],
+               "className": "fld"
+              },
+              "type": "Div"
+             }
+            ],
+            "className": "grid-2 blk-largo",
+            "id": "blk-stop-tecnico",
             "style": {
              "display": "none"
             }

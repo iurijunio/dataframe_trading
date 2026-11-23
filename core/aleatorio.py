@@ -18,6 +18,7 @@ import numpy as np
 from strategies.base import Signals
 from . import metrics
 from .engine.execution import TIMEFRAMES, run_strategy
+from .engine.levels import stop_lookback
 
 
 class EntradaAleatoria:
@@ -422,9 +423,7 @@ def rodador_do_motor(bars: dict, estrategia_real, perfil, instrumento: dict,
         )
     step_esperado = next(iter(steps), None)
 
-    periodo_atr = 0
-    if perfil.stop_tipo == "atr":
-        periodo_atr = max(periodo_atr, int(perfil.stop_atr_periodo))
+    periodo_atr = stop_lookback(perfil)   # ATR period or the technical stop's candles
     if perfil.alvo_tipo == "atr":
         periodo_atr = max(periodo_atr, int(perfil.alvo_atr_periodo))
     minutos_tf = TIMEFRAMES.get(perfil.timeframe, 1)

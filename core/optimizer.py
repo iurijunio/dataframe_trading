@@ -116,6 +116,8 @@ _SO_VALE_COM = {
     "stop_atr_periodo": ("stop_tipo", ("atr",)),
     "stop_atr_mult": ("stop_tipo", ("atr",)),
     "stop_pct": ("stop_tipo", ("percentual",)),
+    "stop_candles": ("stop_tipo", ("tecnico",)),
+    "stop_folga_pct": ("stop_tipo", ("tecnico",)),
     "adx_filtro_di": ("filtro_adx", ("tendencia",)),
     "adx_subindo": ("filtro_adx", ("tendencia",)),
 }

@@ -20,6 +20,7 @@ from dash import dcc, html
 
 from core.engine.execution import TIMEFRAMES
 from strategies import registry
+from ui import texts
 
 from .cartao import dica
 from .catalogo import DIAS, opcoes
@@ -310,6 +311,10 @@ def grupo_gestao():
                 style={"display": "none"}),
             html.Div(_opt("stop_pct", "Stop (%)", 0.5, 0.25, 0.25, 2.0, 0.01, 0),
                      id="blk-stop-pct", style={"display": "none"}),
+            html.Div([
+                _opt("stop_candles", texts.STOP_CANDLES_ROTULO, 1, 1, 1, 10, 1, 1, texts.STOP_CANDLES),
+                _opt("stop_folga_pct", texts.STOP_FOLGA_ROTULO, 0, 0, 5, 50, 1, 0, texts.STOP_FOLGA),
+            ], className="grid-2 blk-largo", id="blk-stop-tecnico", style={"display": "none"}),
 
             html.Div(_opt("alvo_pontos", "alvo", *PADRAO_C4["alvo_pontos"], 0),
                      id="blk-alvo-pontos"),
@@ -406,7 +411,8 @@ ABA_DO_CAMPO = {
                             "breakeven_pct", "step_gatilho_pct",
                             "step_distancia_pct", "alvo_razao",
                             "alvo_atr_periodo", "alvo_atr_mult", "alvo_pct",
-                            "stop_atr_periodo", "stop_atr_mult", "stop_pct")},
+                            "stop_atr_periodo", "stop_atr_mult", "stop_pct",
+                            "stop_candles", "stop_folga_pct")},
     **{p: "filtros" for p in ("adx_periodo", "adx_limiar", "adx_filtro_di",
                               "adx_subindo")},
 }
@@ -487,5 +493,6 @@ CAMPOS_EXECUCAO = ["alvo_pontos", "stop_pontos", "breakeven_pct",
                    "step_gatilho_pct", "step_distancia_pct", "trailing_pontos",
                    "alvo_razao", "alvo_atr_periodo", "alvo_atr_mult",
                    "alvo_pct", "stop_atr_periodo", "stop_atr_mult", "stop_pct",
+                   "stop_candles", "stop_folga_pct",
                    "adx_periodo", "adx_limiar", "adx_filtro_di",
                    "adx_subindo"]

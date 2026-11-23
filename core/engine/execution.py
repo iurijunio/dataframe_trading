@@ -27,6 +27,8 @@ import numpy as np
 from numba import njit
 
 from . import kernel as K
+from .levels import (LevelContext, TechnicalRule, multiplier_target, on_open, override_level,
+                     pct_level, technical_stop)
 
 TIMEFRAMES = {"M1": 1, "M2": 2, "M3": 3, "M5": 5, "M7": 7, "M9": 9,
               "M10": 10, "M11": 11, "M13": 13, "M15": 15, "M17": 17,
@@ -64,11 +66,13 @@ class ExecutionProfile:
     alvo_razao: float = 2.0             # alvo / stop quando tipo = multiplicador
     alvo_pct: float = 1.0               # % do preco de entrada, tipo = percentual
 
-    stop_tipo: str = "pontos"           # pontos | atr | percentual
+    stop_tipo: str = "pontos"           # pontos | atr | percentual | tecnico
     stop_pontos: int = 300
     stop_atr_periodo: int = 20
     stop_atr_mult: float = 1.5
     stop_pct: float = 0.5               # % do preco de entrada, tipo = percentual
+    stop_candles: int = 1               # tecnico: behind the last N candles
+    stop_folga_pct: float = 0.0         # tecnico: % of those candles' range
 
     # filtro de mercado (ADX) - camada 4, vale para toda estrategia.
     # 0 em periodo OU limiar desliga o filtro por completo, e o zero ser
@@ -181,18 +185,6 @@ def vela_do_nivel(fechada: np.ndarray) -> np.ndarray:
     return vela
 
 
-def _ao_abrir(v):
-    """Nivel por minuto que vale no FECHAMENTO -> o que uma entrada na
-    abertura do minuto pode usar: o do minuto anterior (mesma regra de
-    `vela_do_nivel`, para o stop/alvo proprio da estrategia)."""
-    if v is None or np.isscalar(v):
-        return v
-    arr = np.asarray(v, dtype=np.int64)
-    out = np.zeros_like(arr)
-    out[1:] = arr[:-1]
-    return out
-
-
 @dataclass
 class Preparado:
     """O que só depende do SINAL: tempo gráfico, parâmetros da estratégia e
@@ -292,7 +284,7 @@ def preparar(bars, estrategia, params, timeframe: str, instrument: dict,
     s = estrategia.signals(bars_s, params_m)
 
     # o nivel da estrategia vai ao minuto em que a vela dele FECHA; o
-    # backtest e que o empurra para a entrada seguinte (`_ao_abrir`)
+    # backtest e que o empurra para a entrada seguinte (`levels.on_open`)
     def nivel(v):
         if np.isscalar(v):
             return v
@@ -451,20 +443,6 @@ def _nivel(bars_tf, vela, tipo, pontos, periodo, mult, n_m1,
     return out
 
 
-def _nivel_pct(open_, pct, tick) -> np.ndarray:
-    """Distancia em pontos de um stop/alvo em porcentagem do preco de entrada,
-    por barra M1. A entrada sai na abertura da barra (o slippage e somado
-    pelo kernel depois), entao a abertura e a referencia do preco.
-
-    Arredonda para LONGE da entrada: primeiro ao inteiro, depois ao tick
-    para cima. Para baixo, o stop ficaria mais apertado que o pedido, como
-    o `protecao` da corretora nunca faz."""
-    if not pct:
-        return np.zeros(len(open_), dtype=np.int64)
-    bruta = np.rint(np.asarray(open_, dtype=np.float64) * float(pct) / 100.0)
-    return (np.ceil(bruta / tick) * tick).astype(np.int64)
-
-
 # ------------------------------------------------------------- sessao
 @dataclass
 class SessionArrays:
@@ -555,15 +533,50 @@ class BacktestResult:
     bars_tf: dict | None = None
 
 
-def _override(base: np.ndarray, custom, n: int) -> np.ndarray:
-    """A estrategia pode sobrepor stop/alvo por sinal. Se nao sobrepuser,
-    vale o que a camada 4 mandou."""
-    if custom is None:
-        return base
-    if np.isscalar(custom):
-        return np.full(n, int(custom), dtype=np.int64) if custom else base
-    arr = np.asarray(custom, dtype=np.int64)
-    return np.where(arr > 0, arr, base)
+def _per_side(fn, long_, short):
+    """`fn` on each side's array; once when both sides share the array (every
+    stop type but the technical one), so the kernel gets the same object."""
+    out = fn(long_)
+    return (out, out) if short is long_ else (out, fn(short))
+
+
+def _stops(profile, ctx: LevelContext) -> tuple[np.ndarray, np.ndarray]:
+    """(long, short) stop distances."""
+    if profile.stop_tipo == "tecnico":
+        rule = TechnicalRule(profile.stop_candles, profile.stop_folga_pct, ctx.tick, ctx.slippage)
+        return technical_stop(ctx.bars_tf, ctx.vela, ctx.open_, rule)
+    if profile.stop_tipo == "percentual":
+        sl = pct_level(ctx.open_, profile.stop_pct, ctx.tick)
+    else:
+        sl = _nivel(ctx.bars_tf, ctx.vela, profile.stop_tipo, profile.stop_pontos,
+                    profile.stop_atr_periodo, profile.stop_atr_mult, len(ctx.open_), ctx.cache)
+    sl = np.maximum(sl, 0)  # a negative distance would skip the entry (kernel rule 9)
+    return sl, sl
+
+
+def _target(sl, profile, ctx: LevelContext) -> np.ndarray:
+    """Target distance for one side's stop `sl`. The multiplier is the stop IN FORCE x ratio: stop 0 has nothing to multiply,
+    and the kernel already reads target 0 as "no target"."""
+    if profile.alvo_tipo == "multiplicador":
+        return multiplier_target(sl, profile.alvo_razao, ctx.tick)
+    if profile.alvo_tipo == "percentual":
+        return pct_level(ctx.open_, profile.alvo_pct, ctx.tick)
+    return _nivel(ctx.bars_tf, ctx.vela, profile.alvo_tipo, profile.alvo_pontos,
+                  profile.alvo_atr_periodo, profile.alvo_atr_mult, len(ctx.open_), ctx.cache)
+
+
+def _protections(tp, profile) -> tuple:
+    """Breakeven, step trigger and step distance: % of the target -> points."""
+    def pct(v):
+        return (tp * (float(v) / 100.0)).astype(np.int64) if v else np.zeros(len(tp), np.int64)
+    return (pct(profile.breakeven_pct), pct(profile.step_gatilho_pct),
+            pct(profile.step_distancia_pct))
+
+
+def _at_entry(trades, long_, short) -> np.ndarray:
+    """The distance each trade froze at entry, from its own side's array."""
+    ei = trades["entry_i"]
+    return np.where(trades["side"] == 1, long_[ei], short[ei]).astype(np.int64)
 
 
 def backtest(bars, signals, profile: ExecutionProfile, instrument: dict,
@@ -588,32 +601,14 @@ def backtest(bars, signals, profile: ExecutionProfile, instrument: dict,
     vela = vela_do_nivel(fechada)
     tick = int(instrument.get("tick_size", 1)) or 1
 
-    if profile.stop_tipo == "percentual":
-        sl = _nivel_pct(bars["open"], profile.stop_pct, tick)
-    else:
-        sl = _nivel(bars_tf, vela, profile.stop_tipo, profile.stop_pontos,
-                    profile.stop_atr_periodo, profile.stop_atr_mult, n, cache)
-    sl = _override(sl, _ao_abrir(signals.sl_points), n)
-    if profile.alvo_tipo == "multiplicador":
-        # o alvo e o stop VIGENTE x razao, por barra; stop 0 nao ha o que
-        # multiplicar, e o kernel ja trata alvo 0 como 'sem alvo'.
-        # Arredonda ao tick mais proximo: 200 x 2,3 da 459,999... em ponto
-        # flutuante, e cortar as casas punha o alvo num preco que o WIN
-        # nao negocia (1 ponto a menos em cada ganho)
-        tp = (np.rint(sl * float(profile.alvo_razao) / tick)
-              * tick).astype(np.int64)
-    elif profile.alvo_tipo == "percentual":
-        tp = _nivel_pct(bars["open"], profile.alvo_pct, tick)
-    else:
-        tp = _nivel(bars_tf, vela, profile.alvo_tipo, profile.alvo_pontos,
-                    profile.alvo_atr_periodo, profile.alvo_atr_mult, n, cache)
-    tp = _override(tp, _ao_abrir(signals.tp_points), n)
-
-    # protecoes em % do alvo -> pontos, por barra
-    pct = lambda v: (tp * (float(v) / 100.0)).astype(np.int64) if v else np.zeros(n, np.int64)
-    be = pct(profile.breakeven_pct)
-    step_t = pct(profile.step_gatilho_pct)
-    step_d = pct(profile.step_distancia_pct)
+    slip = int(profile.slippage_ticks * tick)
+    ctx = LevelContext(bars["open"], bars_tf, vela, tick, slip, cache)
+    sl, sl_s = _stops(profile, ctx)
+    sl, sl_s = _per_side(lambda x: override_level(x, on_open(signals.sl_points), n), sl, sl_s)
+    tp, tp_s = _per_side(lambda x: override_level(_target(x, profile, ctx),
+                                                  on_open(signals.tp_points), n), sl, sl_s)
+    (be, step_t, step_d), (be_s, step_t_s, step_d_s) = _per_side(
+        lambda x: _protections(x, profile), tp, tp_s)
     trail = np.full(n, max(0, int(profile.trailing_pontos)), dtype=np.int64)
 
     ponto = float(instrument.get("point_value", 1.0)) or 1.0
@@ -670,13 +665,13 @@ def backtest(bars, signals, profile: ExecutionProfile, instrument: dict,
         sess.day_id,
         el, es,
         signals.exit_long, signals.exit_short,
-        sl, tp, be, step_t, step_d, trail,
+        sl, tp, be, step_t, step_d, trail, sl_s, tp_s, be_s, step_t_s, step_d_s,
         profile.direcao in ("ambas", "compra"),
         profile.direcao in ("ambas", "venda"),
         bool(getattr(signals, "virar", False)),
         int(profile.max_trades_dia or 0), int(profile.max_prejuizos_dia or 0),
         stop_dia, meta_dia,
-        int(profile.max_barras or 0), int(profile.slippage_ticks * tick),
+        int(profile.max_barras or 0), slip,
         out["entry_i"], out["exit_i"], out["side"], out["entry_px"],
         out["exit_px"], out["reason"], out["mae"], out["mfe"], out["points"],
         out["stop_fim"], out["alvo_fim"],
@@ -690,8 +685,8 @@ def backtest(bars, signals, profile: ExecutionProfile, instrument: dict,
     return BacktestResult(
         trades=trades, n_trades=n_trades, ambiguous_bars=int(ambiguous),
         bloqueios=int(bloqueios), n_bars=n,
-        sl_at_entry=sl[trades["entry_i"]] if n_trades else np.empty(0, np.int64),
-        tp_at_entry=tp[trades["entry_i"]] if n_trades else np.empty(0, np.int64),
+        sl_at_entry=_at_entry(trades, sl, sl_s),
+        tp_at_entry=_at_entry(trades, tp, tp_s),
         profile=profile, instrument=instrument, bars_tf=bars_tf,
     )
 
