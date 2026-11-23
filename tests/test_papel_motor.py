@@ -231,6 +231,8 @@ _NAO_SAO_JANELA = {
     "saida": "modo de saída (0 a 3), não quantidade de barras",
     # strategies/adx_direcao.py: amplitude do candle em pontos, não barras
     "amplitude_max": "amplitude do candle em pontos (0 desliga), não barras",
+    # strategies/fechou_fora_dentro.py: range of the candle that closed outside
+    "candle_max": "amplitude do candle em pontos (0 desliga), não barras",
 }
 
 

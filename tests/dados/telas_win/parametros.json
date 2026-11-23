@@ -5530,6 +5530,752 @@
    "type": "Div"
   }
  ],
+ "campos.fechou_fora_dentro": [
+  {
+   "ns": "dash_html_components",
+   "props": {
+    "children": [
+     {
+      "ns": "dash_html_components",
+      "props": {
+       "children": [
+        {
+         "ns": "dash_html_components",
+         "props": {
+          "children": "Período",
+          "className": "fld-label"
+         },
+         "type": "Label"
+        },
+        {
+         "ns": "dash_core_components",
+         "props": {
+          "className": "opt-toggle",
+          "id": {
+           "p": "periodo_bb",
+           "type": "opt-on"
+          },
+          "options": [
+           {
+            "label": "minerar",
+            "value": "on"
+           }
+          ],
+          "value": []
+         },
+         "type": "Checklist"
+        }
+       ],
+       "className": "fld-top"
+      },
+      "type": "Div"
+     },
+     {
+      "ns": "dash_html_components",
+      "props": {
+       "children": {
+        "ns": "dash_core_components",
+        "props": {
+         "className": "inp",
+         "debounce": true,
+         "id": {
+          "p": "periodo_bb",
+          "type": "val"
+         },
+         "min": 2,
+         "step": 1,
+         "type": "number",
+         "value": 20
+        },
+        "type": "Input"
+       },
+       "id": {
+        "p": "periodo_bb",
+        "type": "valwrap"
+       }
+      },
+      "type": "Div"
+     },
+     null,
+     {
+      "ns": "dash_html_components",
+      "props": {
+       "children": [
+        {
+         "ns": "dash_html_components",
+         "props": {
+          "children": [
+           {
+            "ns": "dash_html_components",
+            "props": {
+             "children": "de",
+             "className": "opt-k"
+            },
+            "type": "Span"
+           },
+           {
+            "ns": "dash_core_components",
+            "props": {
+             "className": "inp",
+             "debounce": true,
+             "id": {
+              "k": "de",
+              "p": "periodo_bb",
+              "type": "opt"
+             },
+             "min": 2,
+             "step": 1,
+             "type": "number",
+             "value": 2
+            },
+            "type": "Input"
+           }
+          ]
+         },
+         "type": "Div"
+        },
+        {
+         "ns": "dash_html_components",
+         "props": {
+          "children": [
+           {
+            "ns": "dash_html_components",
+            "props": {
+             "children": "passo",
+             "className": "opt-k"
+            },
+            "type": "Span"
+           },
+           {
+            "ns": "dash_core_components",
+            "props": {
+             "className": "inp",
+             "debounce": true,
+             "id": {
+              "k": "passo",
+              "p": "periodo_bb",
+              "type": "opt"
+             },
+             "min": null,
+             "step": 1,
+             "type": "number",
+             "value": 1
+            },
+            "type": "Input"
+           }
+          ]
+         },
+         "type": "Div"
+        },
+        {
+         "ns": "dash_html_components",
+         "props": {
+          "children": [
+           {
+            "ns": "dash_html_components",
+            "props": {
+             "children": "até",
+             "className": "opt-k"
+            },
+            "type": "Span"
+           },
+           {
+            "ns": "dash_core_components",
+            "props": {
+             "className": "inp",
+             "debounce": true,
+             "id": {
+              "k": "ate",
+              "p": "periodo_bb",
+              "type": "opt"
+             },
+             "min": null,
+             "step": 1,
+             "type": "number",
+             "value": 60
+            },
+            "type": "Input"
+           }
+          ]
+         },
+         "type": "Div"
+        }
+       ],
+       "className": "opt",
+       "id": {
+        "p": "periodo_bb",
+        "type": "optrow"
+       },
+       "style": {
+        "display": "none"
+       }
+      },
+      "type": "Div"
+     }
+    ],
+    "className": "fld"
+   },
+   "type": "Div"
+  },
+  {
+   "ns": "dash_html_components",
+   "props": {
+    "children": [
+     {
+      "ns": "dash_html_components",
+      "props": {
+       "children": [
+        {
+         "ns": "dash_html_components",
+         "props": {
+          "children": "Desvios",
+          "className": "fld-label"
+         },
+         "type": "Label"
+        },
+        {
+         "ns": "dash_core_components",
+         "props": {
+          "className": "opt-toggle",
+          "id": {
+           "p": "desvios_bb",
+           "type": "opt-on"
+          },
+          "options": [
+           {
+            "label": "minerar",
+            "value": "on"
+           }
+          ],
+          "value": []
+         },
+         "type": "Checklist"
+        }
+       ],
+       "className": "fld-top"
+      },
+      "type": "Div"
+     },
+     {
+      "ns": "dash_html_components",
+      "props": {
+       "children": {
+        "ns": "dash_core_components",
+        "props": {
+         "className": "inp",
+         "debounce": true,
+         "id": {
+          "p": "desvios_bb",
+          "type": "val"
+         },
+         "min": 0.5,
+         "step": 0.1,
+         "type": "number",
+         "value": 2.0
+        },
+        "type": "Input"
+       },
+       "id": {
+        "p": "desvios_bb",
+        "type": "valwrap"
+       }
+      },
+      "type": "Div"
+     },
+     null,
+     {
+      "ns": "dash_html_components",
+      "props": {
+       "children": [
+        {
+         "ns": "dash_html_components",
+         "props": {
+          "children": [
+           {
+            "ns": "dash_html_components",
+            "props": {
+             "children": "de",
+             "className": "opt-k"
+            },
+            "type": "Span"
+           },
+           {
+            "ns": "dash_core_components",
+            "props": {
+             "className": "inp",
+             "debounce": true,
+             "id": {
+              "k": "de",
+              "p": "desvios_bb",
+              "type": "opt"
+             },
+             "min": 0.5,
+             "step": 0.1,
+             "type": "number",
+             "value": 0.5
+            },
+            "type": "Input"
+           }
+          ]
+         },
+         "type": "Div"
+        },
+        {
+         "ns": "dash_html_components",
+         "props": {
+          "children": [
+           {
+            "ns": "dash_html_components",
+            "props": {
+             "children": "passo",
+             "className": "opt-k"
+            },
+            "type": "Span"
+           },
+           {
+            "ns": "dash_core_components",
+            "props": {
+             "className": "inp",
+             "debounce": true,
+             "id": {
+              "k": "passo",
+              "p": "desvios_bb",
+              "type": "opt"
+             },
+             "min": null,
+             "step": 0.1,
+             "type": "number",
+             "value": 0.1
+            },
+            "type": "Input"
+           }
+          ]
+         },
+         "type": "Div"
+        },
+        {
+         "ns": "dash_html_components",
+         "props": {
+          "children": [
+           {
+            "ns": "dash_html_components",
+            "props": {
+             "children": "até",
+             "className": "opt-k"
+            },
+            "type": "Span"
+           },
+           {
+            "ns": "dash_core_components",
+            "props": {
+             "className": "inp",
+             "debounce": true,
+             "id": {
+              "k": "ate",
+              "p": "desvios_bb",
+              "type": "opt"
+             },
+             "min": null,
+             "step": 0.1,
+             "type": "number",
+             "value": 4.0
+            },
+            "type": "Input"
+           }
+          ]
+         },
+         "type": "Div"
+        }
+       ],
+       "className": "opt",
+       "id": {
+        "p": "desvios_bb",
+        "type": "optrow"
+       },
+       "style": {
+        "display": "none"
+       }
+      },
+      "type": "Div"
+     }
+    ],
+    "className": "fld"
+   },
+   "type": "Div"
+  },
+  {
+   "ns": "dash_html_components",
+   "props": {
+    "children": [
+     {
+      "ns": "dash_html_components",
+      "props": {
+       "children": [
+        {
+         "ns": "dash_html_components",
+         "props": {
+          "children": "Candle máx. (pts, 0 desliga)",
+          "className": "fld-label"
+         },
+         "type": "Label"
+        },
+        {
+         "ns": "dash_core_components",
+         "props": {
+          "className": "opt-toggle",
+          "id": {
+           "p": "candle_max",
+           "type": "opt-on"
+          },
+          "options": [
+           {
+            "label": "minerar",
+            "value": "on"
+           }
+          ],
+          "value": []
+         },
+         "type": "Checklist"
+        }
+       ],
+       "className": "fld-top"
+      },
+      "type": "Div"
+     },
+     {
+      "ns": "dash_html_components",
+      "props": {
+       "children": {
+        "ns": "dash_core_components",
+        "props": {
+         "className": "inp",
+         "debounce": true,
+         "id": {
+          "p": "candle_max",
+          "type": "val"
+         },
+         "min": 0,
+         "step": 50,
+         "type": "number",
+         "value": 0
+        },
+        "type": "Input"
+       },
+       "id": {
+        "p": "candle_max",
+        "type": "valwrap"
+       }
+      },
+      "type": "Div"
+     },
+     null,
+     {
+      "ns": "dash_html_components",
+      "props": {
+       "children": [
+        {
+         "ns": "dash_html_components",
+         "props": {
+          "children": [
+           {
+            "ns": "dash_html_components",
+            "props": {
+             "children": "de",
+             "className": "opt-k"
+            },
+            "type": "Span"
+           },
+           {
+            "ns": "dash_core_components",
+            "props": {
+             "className": "inp",
+             "debounce": true,
+             "id": {
+              "k": "de",
+              "p": "candle_max",
+              "type": "opt"
+             },
+             "min": 0,
+             "step": 50,
+             "type": "number",
+             "value": 0
+            },
+            "type": "Input"
+           }
+          ]
+         },
+         "type": "Div"
+        },
+        {
+         "ns": "dash_html_components",
+         "props": {
+          "children": [
+           {
+            "ns": "dash_html_components",
+            "props": {
+             "children": "passo",
+             "className": "opt-k"
+            },
+            "type": "Span"
+           },
+           {
+            "ns": "dash_core_components",
+            "props": {
+             "className": "inp",
+             "debounce": true,
+             "id": {
+              "k": "passo",
+              "p": "candle_max",
+              "type": "opt"
+             },
+             "min": null,
+             "step": 50,
+             "type": "number",
+             "value": 50
+            },
+            "type": "Input"
+           }
+          ]
+         },
+         "type": "Div"
+        },
+        {
+         "ns": "dash_html_components",
+         "props": {
+          "children": [
+           {
+            "ns": "dash_html_components",
+            "props": {
+             "children": "até",
+             "className": "opt-k"
+            },
+            "type": "Span"
+           },
+           {
+            "ns": "dash_core_components",
+            "props": {
+             "className": "inp",
+             "debounce": true,
+             "id": {
+              "k": "ate",
+              "p": "candle_max",
+              "type": "opt"
+             },
+             "min": null,
+             "step": 50,
+             "type": "number",
+             "value": 0
+            },
+            "type": "Input"
+           }
+          ]
+         },
+         "type": "Div"
+        }
+       ],
+       "className": "opt",
+       "id": {
+        "p": "candle_max",
+        "type": "optrow"
+       },
+       "style": {
+        "display": "none"
+       }
+      },
+      "type": "Div"
+     }
+    ],
+    "className": "fld"
+   },
+   "type": "Div"
+  },
+  {
+   "ns": "dash_html_components",
+   "props": {
+    "children": [
+     {
+      "ns": "dash_html_components",
+      "props": {
+       "children": [
+        {
+         "ns": "dash_html_components",
+         "props": {
+          "children": "Saída · 0 sinal contrário · 1 não sai · 2 vira a mão · 3 própria",
+          "className": "fld-label"
+         },
+         "type": "Label"
+        },
+        {
+         "ns": "dash_core_components",
+         "props": {
+          "className": "opt-toggle",
+          "id": {
+           "p": "saida",
+           "type": "opt-on"
+          },
+          "options": [
+           {
+            "label": "minerar",
+            "value": "on"
+           }
+          ],
+          "value": []
+         },
+         "type": "Checklist"
+        }
+       ],
+       "className": "fld-top"
+      },
+      "type": "Div"
+     },
+     {
+      "ns": "dash_html_components",
+      "props": {
+       "children": {
+        "ns": "dash_core_components",
+        "props": {
+         "className": "inp",
+         "debounce": true,
+         "id": {
+          "p": "saida",
+          "type": "val"
+         },
+         "min": 0,
+         "step": 1,
+         "type": "number",
+         "value": 3
+        },
+        "type": "Input"
+       },
+       "id": {
+        "p": "saida",
+        "type": "valwrap"
+       }
+      },
+      "type": "Div"
+     },
+     null,
+     {
+      "ns": "dash_html_components",
+      "props": {
+       "children": [
+        {
+         "ns": "dash_html_components",
+         "props": {
+          "children": [
+           {
+            "ns": "dash_html_components",
+            "props": {
+             "children": "de",
+             "className": "opt-k"
+            },
+            "type": "Span"
+           },
+           {
+            "ns": "dash_core_components",
+            "props": {
+             "className": "inp",
+             "debounce": true,
+             "id": {
+              "k": "de",
+              "p": "saida",
+              "type": "opt"
+             },
+             "min": 0,
+             "step": 1,
+             "type": "number",
+             "value": 0
+            },
+            "type": "Input"
+           }
+          ]
+         },
+         "type": "Div"
+        },
+        {
+         "ns": "dash_html_components",
+         "props": {
+          "children": [
+           {
+            "ns": "dash_html_components",
+            "props": {
+             "children": "passo",
+             "className": "opt-k"
+            },
+            "type": "Span"
+           },
+           {
+            "ns": "dash_core_components",
+            "props": {
+             "className": "inp",
+             "debounce": true,
+             "id": {
+              "k": "passo",
+              "p": "saida",
+              "type": "opt"
+             },
+             "min": null,
+             "step": 1,
+             "type": "number",
+             "value": 1
+            },
+            "type": "Input"
+           }
+          ]
+         },
+         "type": "Div"
+        },
+        {
+         "ns": "dash_html_components",
+         "props": {
+          "children": [
+           {
+            "ns": "dash_html_components",
+            "props": {
+             "children": "até",
+             "className": "opt-k"
+            },
+            "type": "Span"
+           },
+           {
+            "ns": "dash_core_components",
+            "props": {
+             "className": "inp",
+             "debounce": true,
+             "id": {
+              "k": "ate",
+              "p": "saida",
+              "type": "opt"
+             },
+             "min": null,
+             "step": 1,
+             "type": "number",
+             "value": 3
+            },
+            "type": "Input"
+           }
+          ]
+         },
+         "type": "Div"
+        }
+       ],
+       "className": "opt",
+       "id": {
+        "p": "saida",
+        "type": "optrow"
+       },
+       "style": {
+        "display": "none"
+       }
+      },
+      "type": "Div"
+     }
+    ],
+    "className": "fld"
+   },
+   "type": "Div"
+  }
+ ],
  "campos.reversao_rsi": [
   {
    "ns": "dash_html_components",

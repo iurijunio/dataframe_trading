@@ -25,7 +25,7 @@ paths:
   Valid until: the next engine refactor ships; then delete the proof (golden file, its test and helpers) and this line.
 - **A saved plan is untouchable:** a strategy change gives an identical result at the default (equivalence test).
 - **New strategy:** unique parameter names, never a field of `ExecutionProfile`
-  (`tests/test_estrategias_nomes.py`); a recursive indicator (EMA/Wilder) declares `aquecimento_barras`; before
+  (`tests/test_estrategias_nomes.py`); short parameter labels (≤ 30 characters, e.g. "Período", not "Período das Bandas de Bollinger") — `tests/test_estrategias_rotulos.py`; a recursive indicator (EMA/Wilder) declares `aquecimento_barras`; before
   saying it is done, open the sidebar in a copy of the app and check fields, mining and backtest.
 - ADX is Wilder's: **it does not match the standard MT5 ADX**. On the M7/M11/M13/M17 timeframes the session's first
   candle comes out partial (they count from midnight); the same in every mode.

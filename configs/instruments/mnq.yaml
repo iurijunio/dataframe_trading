@@ -102,3 +102,5 @@ faixas:
     distancia_pontos: {valor: 100, de: 0, passo: 10, ate: 400}
   adx_direcao:
     amplitude_max: {valor: 150, de: 25, passo: 25, ate: 450}
+  fechou_fora_dentro:
+    candle_max: {valor: 0, de: 25, passo: 25, ate: 450}
