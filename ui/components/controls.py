@@ -155,7 +155,7 @@ def campos_da_estrategia(mod=None, faixas: dict | None = None,
                            passo=chave("passo", meta["step"]),
                            ate=_ate_padrao(meta, d) if ate is None else ate,
                            step=1 if a else meta["step"], minimo=meta["min"],
-                           ligado=bool(f.get("on"))))
+                           hint=meta.get("dica"), ligado=bool(f.get("on"))))
     return campos
 
 

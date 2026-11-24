@@ -6345,10 +6345,31 @@
         {
          "ns": "dash_html_components",
          "props": {
-          "children": "Candle máx. (pts, 0 desliga)",
-          "className": "fld-label"
+          "children": [
+           {
+            "ns": "dash_html_components",
+            "props": {
+             "children": "Candle máx. (pontos)",
+             "className": "fld-label"
+            },
+            "type": "Label"
+           },
+           {
+            "ns": "dash_html_components",
+            "props": {
+             "aria-label": "Tamanho máximo do candle que fechou fora da banda, da máxima à mínima. 0 desliga o filtro.",
+             "children": "?",
+             "className": "dica-mark",
+             "data-dica": "Tamanho máximo do candle que fechou fora da banda, da máxima à mínima. 0 desliga o filtro.",
+             "role": "button",
+             "tabIndex": "0"
+            },
+            "type": "Span"
+           }
+          ],
+          "className": "fld-rot"
          },
-         "type": "Label"
+         "type": "Span"
         },
         {
          "ns": "dash_core_components",

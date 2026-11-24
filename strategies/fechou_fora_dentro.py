@@ -33,8 +33,10 @@ params_schema = {
                    "min": 2, "max": 200, "step": 1, "tipo": "int"},
     "desvios_bb": {"label": "Desvios", "default": 2.0,
                    "min": 0.5, "max": 4.0, "step": 0.1, "tipo": "float"},
-    "candle_max": {"label": "Candle máx. (pts, 0 desliga)", "default": 0,
-                   "min": 0, "max": 5000, "step": 50, "tipo": "int"},
+    "candle_max": {"label": "Candle máx. (pontos)", "default": 0,
+                   "min": 0, "max": 5000, "step": 50, "tipo": "int",
+                   "dica": "Tamanho máximo do candle que fechou fora da banda, "
+                           "da máxima à mínima. 0 desliga o filtro."},
     **opcao_saida.parametro(opcao_saida.PROPRIA, propria=True),
 }
 
