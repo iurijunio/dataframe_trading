@@ -47,4 +47,36 @@
   document.addEventListener("keydown", function (e) {
     if (e.key === "Enter") arredondar(e.target);
   }, true);
+
+  /* Dash 4.4.1 stepper bug (Input.tsx handleStepperClick): the max clamp is
+   * guarded by `props.min !== undefined` instead of `props.max`, so a field
+   * with `min` and no `max` computes Math.min(v, NaN) and the "+"/"-" click
+   * EMPTIES the value. The backtest then silently falls back to the defaults
+   * (found on the technical stop, 23/11/2026). Only that case is handled
+   * here, before React sees the click: step the value ourselves, hand it to
+   * React through the native setter + `input`, and fire `focusout` so a
+   * debounced input commits it to Dash exactly as a blur would. */
+  function stepperField(botao) {
+    var campo = botao.parentElement
+      && botao.parentElement.querySelector("input.dash-input-element");
+    if (!campo || campo.type !== "number") return null;
+    var minimo = parseFloat(campo.getAttribute("min"));
+    if (isNaN(minimo) || campo.hasAttribute("max")) return null;
+    return { campo: campo, minimo: minimo };
+  }
+  document.addEventListener("click", function (e) {
+    var botao = e.target.closest && e.target.closest(".dash-input-stepper");
+    if (!botao) return;
+    var alvo = stepperField(botao);
+    if (!alvo) return;
+    e.stopPropagation();
+    e.preventDefault();
+    var passo = parseFloat(alvo.campo.step) || 1;
+    var atual = parseFloat(alvo.campo.value) || 0;
+    var sobe = botao.classList.contains("dash-stepper-increment");
+    var novo = Math.max(sobe ? atual + passo : atual - passo, alvo.minimo);
+    setter.call(alvo.campo, String(Math.round(novo * 1e10) / 1e10));
+    alvo.campo.dispatchEvent(new Event("input", { bubbles: true }));
+    alvo.campo.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+  }, true);
 })();
