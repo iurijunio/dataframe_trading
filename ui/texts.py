@@ -18,3 +18,6 @@ FICHA_STOP_CANDLES = "stop · candles"
 FICHA_STOP_FOLGA = "stop · folga %"
 RESUMO_STOP_TECNICO = "stop técnico {candles} candles + {folga}%"
 BUSCA_STOP_TECNICO = "técnico"
+
+# category parameter (dropdown) with "minerar" ticked: every option is swept
+ALL_OPTIONS = "todas as opções"

@@ -34,7 +34,9 @@ NAO_SAIR = 1
 VIRAR = 2
 PROPRIA = 3
 
-_ROTULO = "Saída · 0 sinal contrário · 1 não sai · 2 vira a mão"
+_ROTULO = "Saída"
+# shown as a dropdown; the index is the mode number (CONTRARIO..PROPRIA)
+_OPCOES = ["Sinal contrário", "Não sai", "Vira a mão", "Própria"]
 
 
 def parametro(padrao: int, propria: bool = False) -> dict:
@@ -43,11 +45,11 @@ def parametro(padrao: int, propria: bool = False) -> dict:
     `propria=True` só para quem tem saída própria diferente do sinal
     contrário: acrescenta o modo 3."""
     maximo = PROPRIA if propria else VIRAR
-    rotulo = _ROTULO + (" · 3 própria" if propria else "")
     if not 0 <= padrao <= maximo:
         raise ValueError(f"saída padrão {padrao} fora de 0..{maximo}")
-    return {"saida": {"label": rotulo, "default": int(padrao), "min": 0,
-                      "max": maximo, "step": 1, "tipo": "int"}}
+    return {"saida": {"label": _ROTULO, "default": int(padrao), "min": 0,
+                      "max": maximo, "step": 1, "tipo": "int",
+                      "opcoes": _OPCOES[:maximo + 1]}}
 
 
 def modo(params: dict, schema: dict) -> int:

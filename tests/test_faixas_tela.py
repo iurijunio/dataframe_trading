@@ -23,7 +23,7 @@ from core.optimizer import MINERACAO  # noqa: E402
 from scripts import screens_reference as R  # noqa: E402
 from strategies import registry  # noqa: E402
 from ui import callbacks as CB  # noqa: E402
-from ui.components import controls  # noqa: E402
+from ui.components import controls, strategy_fields  # noqa: E402
 
 
 def _inputs(no, saida=None):
@@ -151,7 +151,7 @@ def test_valor_none_cai_na_faixa_do_ativo_ou_no_default_sem_erro():
     meta = adx.params_schema["amplitude_max"]
     assert _faixa(sem, "amplitude_max") == {
         "valor": meta["default"], "de": meta["min"], "passo": meta["step"],
-        "ate": controls._ate_padrao(meta, meta["default"])}
+        "ate": strategy_fields.default_until(meta, meta["default"])}
 
 
 def test_cruzamento_no_mes_igual_a_hoje():

@@ -38,21 +38,22 @@ params_schema = {
                           "default": 21, "min": 2, "max": 400, "step": 1, "tipo": "int"},
     "ema_lenta": {"label": "Período da média exponencial longa", "default": 50,
                   "min": 2, "max": 600, "step": 1, "tipo": "int"},
-    "unidade_distancia": {"label": "Unidade da distância · 0 pontos · 1 % da abertura",
+    "unidade_distancia": {"label": "Unidade da distância",
                           "default": EM_PONTOS, "min": 0, "max": 1, "step": 1,
-                          "tipo": "int"},
+                          "tipo": "int", "opcoes": ["Pontos", "% da abertura"]},
     # dois campos, um por unidade: a conversão de pontos do CME (×escala) só
     # pode valer para o campo que é de fato pontos. Minere um de cada vez: o
     # da outra unidade não muda nada, e cópia na mineração cria platô falso
-    "distancia_pontos": {"label": "Distância mínima da abertura (pontos; vale "
-                                  "com unidade 0)",
+    "distancia_pontos": {"label": "Distância mín. (pontos)",
                          "default": 300, "min": 0, "max": 5000, "step": 50,
-                         "tipo": "int", "unidade": "pontos"},
-    "distancia_centesimos_pct": {"label": "Distância mínima da abertura "
-                                        "(centésimos de %: 20 = 0,20%; vale "
-                                        "com unidade 1)",
+                         "tipo": "int", "unidade": "pontos",
+                         "dica": "Distância mínima da abertura do dia. Vale com a "
+                                 "unidade Pontos."},
+    "distancia_centesimos_pct": {"label": "Distância mín. (centésimos de %)",
                                  "default": 20, "min": 0, "max": 300, "step": 5,
-                                 "tipo": "int"},
+                                 "tipo": "int",
+                                 "dica": "Distância mínima da abertura do dia: 20 = 0,20%. "
+                                         "Vale com a unidade % da abertura."},
     **opcao_saida.parametro(opcao_saida.NAO_SAIR),
 }
 

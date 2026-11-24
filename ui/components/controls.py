@@ -24,6 +24,7 @@ from ui import texts
 
 from .cartao import dica
 from .catalogo import DIAS, opcoes
+from .strategy_fields import choice_field, default_until
 
 # (valor, de, passo, ate, step) de stop, alvo e trailing em pontos no WIN; os
 # micros trocam pela faixa da ficha do ativo (`aplicar_perfil_do_ativo`)
@@ -104,20 +105,6 @@ def _section(titulo, children, **kw):
     )
 
 
-# inteiro com até tantos valores é categoria (ex.: `saida`, 0 a 2): o
-# padrão × 3 cortaria modos — com padrão 0, a faixa virava 0 a 0
-POUCOS_VALORES = 10
-
-
-def _ate_padrao(meta: dict, valor):
-    """O "até" que a faixa de mineração sugere antes de o usuário mexer."""
-    if meta.get("tipo") == "int" and meta.get("step"):
-        valores = round((meta["max"] - meta["min"]) / meta["step"]) + 1
-        if valores <= POUCOS_VALORES:
-            return meta["max"]
-    return min(meta["max"], valor * 3)
-
-
 def campos_da_estrategia(mod=None, faixas: dict | None = None,
                          faixas_ativo: dict | None = None):
     """Os campos de parâmetro são montados a partir do schema da estratégia
@@ -150,10 +137,15 @@ def campos_da_estrategia(mod=None, faixas: dict | None = None,
 
         d = chave("valor", meta["default"])
         ate = chave("ate", None)
+        if meta.get("opcoes"):
+            campos.append(choice_field(nome, meta, d, {"de": chave("de", meta["min"]),
+                                                       "ate": meta["max"] if ate is None else ate},
+                                       bool(f.get("on"))))
+            continue
         campos.append(_opt(nome, meta["label"], d,
                            de=chave("de", meta["min"]),
                            passo=chave("passo", meta["step"]),
-                           ate=_ate_padrao(meta, d) if ate is None else ate,
+                           ate=default_until(meta, d) if ate is None else ate,
                            step=1 if a else meta["step"], minimo=meta["min"],
                            hint=meta.get("dica"), ligado=bool(f.get("on"))))
     return campos

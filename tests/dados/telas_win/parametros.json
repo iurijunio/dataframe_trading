@@ -5785,7 +5785,7 @@
         {
          "ns": "dash_html_components",
          "props": {
-          "children": "Saída · 0 sinal contrário · 1 não sai · 2 vira a mão",
+          "children": "Saída",
           "className": "fld-label"
          },
          "type": "Label"
@@ -5819,18 +5819,30 @@
        "children": {
         "ns": "dash_core_components",
         "props": {
-         "className": "inp",
-         "debounce": true,
+         "className": "dd",
+         "clearable": false,
          "id": {
           "p": "saida",
           "type": "val"
          },
-         "min": 0,
-         "step": 1,
-         "type": "number",
+         "options": [
+          {
+           "label": "Sinal contrário",
+           "value": 0
+          },
+          {
+           "label": "Não sai",
+           "value": 1
+          },
+          {
+           "label": "Vira a mão",
+           "value": 2
+          }
+         ],
+         "searchable": false,
          "value": 1
         },
-        "type": "Input"
+        "type": "Dropdown"
        },
        "id": {
         "p": "saida",
@@ -5847,101 +5859,58 @@
         {
          "ns": "dash_html_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "de",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "de",
-              "p": "saida",
-              "type": "opt"
-             },
-             "min": 0,
-             "step": 1,
-             "type": "number",
-             "value": 0
-            },
-            "type": "Input"
-           }
-          ]
+          "children": "todas as opções",
+          "className": "inp"
          },
          "type": "Div"
         },
         {
-         "ns": "dash_html_components",
+         "ns": "dash_core_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "passo",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "passo",
-              "p": "saida",
-              "type": "opt"
-             },
-             "min": null,
-             "step": 1,
-             "type": "number",
-             "value": 1
-            },
-            "type": "Input"
-           }
-          ]
+          "id": {
+           "k": "de",
+           "p": "saida",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 0
          },
-         "type": "Div"
+         "type": "Input"
         },
         {
-         "ns": "dash_html_components",
+         "ns": "dash_core_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "até",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "ate",
-              "p": "saida",
-              "type": "opt"
-             },
-             "min": null,
-             "step": 1,
-             "type": "number",
-             "value": 2
-            },
-            "type": "Input"
-           }
-          ]
+          "id": {
+           "k": "passo",
+           "p": "saida",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 1
          },
-         "type": "Div"
+         "type": "Input"
+        },
+        {
+         "ns": "dash_core_components",
+         "props": {
+          "id": {
+           "k": "ate",
+           "p": "saida",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 2
+         },
+         "type": "Input"
         }
        ],
        "className": "opt",
@@ -6552,7 +6521,7 @@
         {
          "ns": "dash_html_components",
          "props": {
-          "children": "Saída · 0 sinal contrário · 1 não sai · 2 vira a mão · 3 própria",
+          "children": "Saída",
           "className": "fld-label"
          },
          "type": "Label"
@@ -6586,18 +6555,34 @@
        "children": {
         "ns": "dash_core_components",
         "props": {
-         "className": "inp",
-         "debounce": true,
+         "className": "dd",
+         "clearable": false,
          "id": {
           "p": "saida",
           "type": "val"
          },
-         "min": 0,
-         "step": 1,
-         "type": "number",
+         "options": [
+          {
+           "label": "Sinal contrário",
+           "value": 0
+          },
+          {
+           "label": "Não sai",
+           "value": 1
+          },
+          {
+           "label": "Vira a mão",
+           "value": 2
+          },
+          {
+           "label": "Própria",
+           "value": 3
+          }
+         ],
+         "searchable": false,
          "value": 3
         },
-        "type": "Input"
+        "type": "Dropdown"
        },
        "id": {
         "p": "saida",
@@ -6614,101 +6599,58 @@
         {
          "ns": "dash_html_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "de",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "de",
-              "p": "saida",
-              "type": "opt"
-             },
-             "min": 0,
-             "step": 1,
-             "type": "number",
-             "value": 0
-            },
-            "type": "Input"
-           }
-          ]
+          "children": "todas as opções",
+          "className": "inp"
          },
          "type": "Div"
         },
         {
-         "ns": "dash_html_components",
+         "ns": "dash_core_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "passo",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "passo",
-              "p": "saida",
-              "type": "opt"
-             },
-             "min": null,
-             "step": 1,
-             "type": "number",
-             "value": 1
-            },
-            "type": "Input"
-           }
-          ]
+          "id": {
+           "k": "de",
+           "p": "saida",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 0
          },
-         "type": "Div"
+         "type": "Input"
         },
         {
-         "ns": "dash_html_components",
+         "ns": "dash_core_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "até",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "ate",
-              "p": "saida",
-              "type": "opt"
-             },
-             "min": null,
-             "step": 1,
-             "type": "number",
-             "value": 3
-            },
-            "type": "Input"
-           }
-          ]
+          "id": {
+           "k": "passo",
+           "p": "saida",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 1
          },
-         "type": "Div"
+         "type": "Input"
+        },
+        {
+         "ns": "dash_core_components",
+         "props": {
+          "id": {
+           "k": "ate",
+           "p": "saida",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 3
+         },
+         "type": "Input"
         }
        ],
        "className": "opt",
@@ -7484,7 +7426,7 @@
         {
          "ns": "dash_html_components",
          "props": {
-          "children": "Saída · 0 sinal contrário · 1 não sai · 2 vira a mão · 3 própria",
+          "children": "Saída",
           "className": "fld-label"
          },
          "type": "Label"
@@ -7518,18 +7460,34 @@
        "children": {
         "ns": "dash_core_components",
         "props": {
-         "className": "inp",
-         "debounce": true,
+         "className": "dd",
+         "clearable": false,
          "id": {
           "p": "saida",
           "type": "val"
          },
-         "min": 0,
-         "step": 1,
-         "type": "number",
+         "options": [
+          {
+           "label": "Sinal contrário",
+           "value": 0
+          },
+          {
+           "label": "Não sai",
+           "value": 1
+          },
+          {
+           "label": "Vira a mão",
+           "value": 2
+          },
+          {
+           "label": "Própria",
+           "value": 3
+          }
+         ],
+         "searchable": false,
          "value": 3
         },
-        "type": "Input"
+        "type": "Dropdown"
        },
        "id": {
         "p": "saida",
@@ -7546,101 +7504,58 @@
         {
          "ns": "dash_html_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "de",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "de",
-              "p": "saida",
-              "type": "opt"
-             },
-             "min": 0,
-             "step": 1,
-             "type": "number",
-             "value": 0
-            },
-            "type": "Input"
-           }
-          ]
+          "children": "todas as opções",
+          "className": "inp"
          },
          "type": "Div"
         },
         {
-         "ns": "dash_html_components",
+         "ns": "dash_core_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "passo",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "passo",
-              "p": "saida",
-              "type": "opt"
-             },
-             "min": null,
-             "step": 1,
-             "type": "number",
-             "value": 1
-            },
-            "type": "Input"
-           }
-          ]
+          "id": {
+           "k": "de",
+           "p": "saida",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 0
          },
-         "type": "Div"
+         "type": "Input"
         },
         {
-         "ns": "dash_html_components",
+         "ns": "dash_core_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "até",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "ate",
-              "p": "saida",
-              "type": "opt"
-             },
-             "min": null,
-             "step": 1,
-             "type": "number",
-             "value": 3
-            },
-            "type": "Input"
-           }
-          ]
+          "id": {
+           "k": "passo",
+           "p": "saida",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 1
          },
-         "type": "Div"
+         "type": "Input"
+        },
+        {
+         "ns": "dash_core_components",
+         "props": {
+          "id": {
+           "k": "ate",
+           "p": "saida",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 3
+         },
+         "type": "Input"
         }
        ],
        "className": "opt",
@@ -8790,7 +8705,7 @@
         {
          "ns": "dash_html_components",
          "props": {
-          "children": "Saída · 0 sinal contrário · 1 não sai · 2 vira a mão",
+          "children": "Saída",
           "className": "fld-label"
          },
          "type": "Label"
@@ -8824,18 +8739,30 @@
        "children": {
         "ns": "dash_core_components",
         "props": {
-         "className": "inp",
-         "debounce": true,
+         "className": "dd",
+         "clearable": false,
          "id": {
           "p": "saida",
           "type": "val"
          },
-         "min": 0,
-         "step": 1,
-         "type": "number",
+         "options": [
+          {
+           "label": "Sinal contrário",
+           "value": 0
+          },
+          {
+           "label": "Não sai",
+           "value": 1
+          },
+          {
+           "label": "Vira a mão",
+           "value": 2
+          }
+         ],
+         "searchable": false,
          "value": 0
         },
-        "type": "Input"
+        "type": "Dropdown"
        },
        "id": {
         "p": "saida",
@@ -8852,101 +8779,58 @@
         {
          "ns": "dash_html_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "de",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "de",
-              "p": "saida",
-              "type": "opt"
-             },
-             "min": 0,
-             "step": 1,
-             "type": "number",
-             "value": 0
-            },
-            "type": "Input"
-           }
-          ]
+          "children": "todas as opções",
+          "className": "inp"
          },
          "type": "Div"
         },
         {
-         "ns": "dash_html_components",
+         "ns": "dash_core_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "passo",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "passo",
-              "p": "saida",
-              "type": "opt"
-             },
-             "min": null,
-             "step": 1,
-             "type": "number",
-             "value": 1
-            },
-            "type": "Input"
-           }
-          ]
+          "id": {
+           "k": "de",
+           "p": "saida",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 0
          },
-         "type": "Div"
+         "type": "Input"
         },
         {
-         "ns": "dash_html_components",
+         "ns": "dash_core_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "até",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "ate",
-              "p": "saida",
-              "type": "opt"
-             },
-             "min": null,
-             "step": 1,
-             "type": "number",
-             "value": 2
-            },
-            "type": "Input"
-           }
-          ]
+          "id": {
+           "k": "passo",
+           "p": "saida",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 1
          },
-         "type": "Div"
+         "type": "Input"
+        },
+        {
+         "ns": "dash_core_components",
+         "props": {
+          "id": {
+           "k": "ate",
+           "p": "saida",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 2
+         },
+         "type": "Input"
         }
        ],
        "className": "opt",
@@ -9536,7 +9420,7 @@
         {
          "ns": "dash_html_components",
          "props": {
-          "children": "Saída · 0 sinal contrário · 1 não sai · 2 vira a mão",
+          "children": "Saída",
           "className": "fld-label"
          },
          "type": "Label"
@@ -9570,18 +9454,30 @@
        "children": {
         "ns": "dash_core_components",
         "props": {
-         "className": "inp",
-         "debounce": true,
+         "className": "dd",
+         "clearable": false,
          "id": {
           "p": "saida",
           "type": "val"
          },
-         "min": 0,
-         "step": 1,
-         "type": "number",
+         "options": [
+          {
+           "label": "Sinal contrário",
+           "value": 0
+          },
+          {
+           "label": "Não sai",
+           "value": 1
+          },
+          {
+           "label": "Vira a mão",
+           "value": 2
+          }
+         ],
+         "searchable": false,
          "value": 1
         },
-        "type": "Input"
+        "type": "Dropdown"
        },
        "id": {
         "p": "saida",
@@ -9598,101 +9494,58 @@
         {
          "ns": "dash_html_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "de",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "de",
-              "p": "saida",
-              "type": "opt"
-             },
-             "min": 0,
-             "step": 1,
-             "type": "number",
-             "value": 0
-            },
-            "type": "Input"
-           }
-          ]
+          "children": "todas as opções",
+          "className": "inp"
          },
          "type": "Div"
         },
         {
-         "ns": "dash_html_components",
+         "ns": "dash_core_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "passo",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "passo",
-              "p": "saida",
-              "type": "opt"
-             },
-             "min": null,
-             "step": 1,
-             "type": "number",
-             "value": 1
-            },
-            "type": "Input"
-           }
-          ]
+          "id": {
+           "k": "de",
+           "p": "saida",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 0
          },
-         "type": "Div"
+         "type": "Input"
         },
         {
-         "ns": "dash_html_components",
+         "ns": "dash_core_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "até",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "ate",
-              "p": "saida",
-              "type": "opt"
-             },
-             "min": null,
-             "step": 1,
-             "type": "number",
-             "value": 2
-            },
-            "type": "Input"
-           }
-          ]
+          "id": {
+           "k": "passo",
+           "p": "saida",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 1
          },
-         "type": "Div"
+         "type": "Input"
+        },
+        {
+         "ns": "dash_core_components",
+         "props": {
+          "id": {
+           "k": "ate",
+           "p": "saida",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 2
+         },
+         "type": "Input"
         }
        ],
        "className": "opt",
@@ -10096,7 +9949,7 @@
         {
          "ns": "dash_html_components",
          "props": {
-          "children": "Saída · 0 sinal contrário · 1 não sai · 2 vira a mão",
+          "children": "Saída",
           "className": "fld-label"
          },
          "type": "Label"
@@ -10130,18 +9983,30 @@
        "children": {
         "ns": "dash_core_components",
         "props": {
-         "className": "inp",
-         "debounce": true,
+         "className": "dd",
+         "clearable": false,
          "id": {
           "p": "saida",
           "type": "val"
          },
-         "min": 0,
-         "step": 1,
-         "type": "number",
+         "options": [
+          {
+           "label": "Sinal contrário",
+           "value": 0
+          },
+          {
+           "label": "Não sai",
+           "value": 1
+          },
+          {
+           "label": "Vira a mão",
+           "value": 2
+          }
+         ],
+         "searchable": false,
          "value": 0
         },
-        "type": "Input"
+        "type": "Dropdown"
        },
        "id": {
         "p": "saida",
@@ -10158,101 +10023,58 @@
         {
          "ns": "dash_html_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "de",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "de",
-              "p": "saida",
-              "type": "opt"
-             },
-             "min": 0,
-             "step": 1,
-             "type": "number",
-             "value": 0
-            },
-            "type": "Input"
-           }
-          ]
+          "children": "todas as opções",
+          "className": "inp"
          },
          "type": "Div"
         },
         {
-         "ns": "dash_html_components",
+         "ns": "dash_core_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "passo",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "passo",
-              "p": "saida",
-              "type": "opt"
-             },
-             "min": null,
-             "step": 1,
-             "type": "number",
-             "value": 1
-            },
-            "type": "Input"
-           }
-          ]
+          "id": {
+           "k": "de",
+           "p": "saida",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 0
          },
-         "type": "Div"
+         "type": "Input"
         },
         {
-         "ns": "dash_html_components",
+         "ns": "dash_core_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "até",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "ate",
-              "p": "saida",
-              "type": "opt"
-             },
-             "min": null,
-             "step": 1,
-             "type": "number",
-             "value": 2
-            },
-            "type": "Input"
-           }
-          ]
+          "id": {
+           "k": "passo",
+           "p": "saida",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 1
          },
-         "type": "Div"
+         "type": "Input"
+        },
+        {
+         "ns": "dash_core_components",
+         "props": {
+          "id": {
+           "k": "ate",
+           "p": "saida",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 2
+         },
+         "type": "Input"
         }
        ],
        "className": "opt",
@@ -10842,7 +10664,7 @@
         {
          "ns": "dash_html_components",
          "props": {
-          "children": "Unidade da distância · 0 pontos · 1 % da abertura",
+          "children": "Unidade da distância",
           "className": "fld-label"
          },
          "type": "Label"
@@ -10876,18 +10698,26 @@
        "children": {
         "ns": "dash_core_components",
         "props": {
-         "className": "inp",
-         "debounce": true,
+         "className": "dd",
+         "clearable": false,
          "id": {
           "p": "unidade_distancia",
           "type": "val"
          },
-         "min": 0,
-         "step": 1,
-         "type": "number",
+         "options": [
+          {
+           "label": "Pontos",
+           "value": 0
+          },
+          {
+           "label": "% da abertura",
+           "value": 1
+          }
+         ],
+         "searchable": false,
          "value": 0
         },
-        "type": "Input"
+        "type": "Dropdown"
        },
        "id": {
         "p": "unidade_distancia",
@@ -10904,101 +10734,58 @@
         {
          "ns": "dash_html_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "de",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "de",
-              "p": "unidade_distancia",
-              "type": "opt"
-             },
-             "min": 0,
-             "step": 1,
-             "type": "number",
-             "value": 0
-            },
-            "type": "Input"
-           }
-          ]
+          "children": "todas as opções",
+          "className": "inp"
          },
          "type": "Div"
         },
         {
-         "ns": "dash_html_components",
+         "ns": "dash_core_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "passo",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "passo",
-              "p": "unidade_distancia",
-              "type": "opt"
-             },
-             "min": null,
-             "step": 1,
-             "type": "number",
-             "value": 1
-            },
-            "type": "Input"
-           }
-          ]
+          "id": {
+           "k": "de",
+           "p": "unidade_distancia",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 0
          },
-         "type": "Div"
+         "type": "Input"
         },
         {
-         "ns": "dash_html_components",
+         "ns": "dash_core_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "até",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "ate",
-              "p": "unidade_distancia",
-              "type": "opt"
-             },
-             "min": null,
-             "step": 1,
-             "type": "number",
-             "value": 1
-            },
-            "type": "Input"
-           }
-          ]
+          "id": {
+           "k": "passo",
+           "p": "unidade_distancia",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 1
          },
-         "type": "Div"
+         "type": "Input"
+        },
+        {
+         "ns": "dash_core_components",
+         "props": {
+          "id": {
+           "k": "ate",
+           "p": "unidade_distancia",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 1
+         },
+         "type": "Input"
         }
        ],
        "className": "opt",
@@ -11028,10 +10815,31 @@
         {
          "ns": "dash_html_components",
          "props": {
-          "children": "Distância mínima da abertura (pontos; vale com unidade 0)",
-          "className": "fld-label"
+          "children": [
+           {
+            "ns": "dash_html_components",
+            "props": {
+             "children": "Distância mín. (pontos)",
+             "className": "fld-label"
+            },
+            "type": "Label"
+           },
+           {
+            "ns": "dash_html_components",
+            "props": {
+             "aria-label": "Distância mínima da abertura do dia. Vale com a unidade Pontos.",
+             "children": "?",
+             "className": "dica-mark",
+             "data-dica": "Distância mínima da abertura do dia. Vale com a unidade Pontos.",
+             "role": "button",
+             "tabIndex": "0"
+            },
+            "type": "Span"
+           }
+          ],
+          "className": "fld-rot"
          },
-         "type": "Label"
+         "type": "Span"
         },
         {
          "ns": "dash_core_components",
@@ -11214,10 +11022,31 @@
         {
          "ns": "dash_html_components",
          "props": {
-          "children": "Distância mínima da abertura (centésimos de %: 20 = 0,20%; vale com unidade 1)",
-          "className": "fld-label"
+          "children": [
+           {
+            "ns": "dash_html_components",
+            "props": {
+             "children": "Distância mín. (centésimos de %)",
+             "className": "fld-label"
+            },
+            "type": "Label"
+           },
+           {
+            "ns": "dash_html_components",
+            "props": {
+             "aria-label": "Distância mínima da abertura do dia: 20 = 0,20%. Vale com a unidade % da abertura.",
+             "children": "?",
+             "className": "dica-mark",
+             "data-dica": "Distância mínima da abertura do dia: 20 = 0,20%. Vale com a unidade % da abertura.",
+             "role": "button",
+             "tabIndex": "0"
+            },
+            "type": "Span"
+           }
+          ],
+          "className": "fld-rot"
          },
-         "type": "Label"
+         "type": "Span"
         },
         {
          "ns": "dash_core_components",
@@ -11400,7 +11229,7 @@
         {
          "ns": "dash_html_components",
          "props": {
-          "children": "Saída · 0 sinal contrário · 1 não sai · 2 vira a mão",
+          "children": "Saída",
           "className": "fld-label"
          },
          "type": "Label"
@@ -11434,18 +11263,30 @@
        "children": {
         "ns": "dash_core_components",
         "props": {
-         "className": "inp",
-         "debounce": true,
+         "className": "dd",
+         "clearable": false,
          "id": {
           "p": "saida",
           "type": "val"
          },
-         "min": 0,
-         "step": 1,
-         "type": "number",
+         "options": [
+          {
+           "label": "Sinal contrário",
+           "value": 0
+          },
+          {
+           "label": "Não sai",
+           "value": 1
+          },
+          {
+           "label": "Vira a mão",
+           "value": 2
+          }
+         ],
+         "searchable": false,
          "value": 1
         },
-        "type": "Input"
+        "type": "Dropdown"
        },
        "id": {
         "p": "saida",
@@ -11462,101 +11303,58 @@
         {
          "ns": "dash_html_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "de",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "de",
-              "p": "saida",
-              "type": "opt"
-             },
-             "min": 0,
-             "step": 1,
-             "type": "number",
-             "value": 0
-            },
-            "type": "Input"
-           }
-          ]
+          "children": "todas as opções",
+          "className": "inp"
          },
          "type": "Div"
         },
         {
-         "ns": "dash_html_components",
+         "ns": "dash_core_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "passo",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "passo",
-              "p": "saida",
-              "type": "opt"
-             },
-             "min": null,
-             "step": 1,
-             "type": "number",
-             "value": 1
-            },
-            "type": "Input"
-           }
-          ]
+          "id": {
+           "k": "de",
+           "p": "saida",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 0
          },
-         "type": "Div"
+         "type": "Input"
         },
         {
-         "ns": "dash_html_components",
+         "ns": "dash_core_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "até",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "ate",
-              "p": "saida",
-              "type": "opt"
-             },
-             "min": null,
-             "step": 1,
-             "type": "number",
-             "value": 2
-            },
-            "type": "Input"
-           }
-          ]
+          "id": {
+           "k": "passo",
+           "p": "saida",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 1
          },
-         "type": "Div"
+         "type": "Input"
+        },
+        {
+         "ns": "dash_core_components",
+         "props": {
+          "id": {
+           "k": "ate",
+           "p": "saida",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 2
+         },
+         "type": "Input"
         }
        ],
        "className": "opt",
@@ -12148,7 +11946,7 @@
         {
          "ns": "dash_html_components",
          "props": {
-          "children": "Saída · 0 sinal contrário · 1 não sai · 2 vira a mão",
+          "children": "Saída",
           "className": "fld-label"
          },
          "type": "Label"
@@ -12182,18 +11980,30 @@
        "children": {
         "ns": "dash_core_components",
         "props": {
-         "className": "inp",
-         "debounce": true,
+         "className": "dd",
+         "clearable": false,
          "id": {
           "p": "saida",
           "type": "val"
          },
-         "min": 0,
-         "step": 1,
-         "type": "number",
+         "options": [
+          {
+           "label": "Sinal contrário",
+           "value": 0
+          },
+          {
+           "label": "Não sai",
+           "value": 1
+          },
+          {
+           "label": "Vira a mão",
+           "value": 2
+          }
+         ],
+         "searchable": false,
          "value": 0
         },
-        "type": "Input"
+        "type": "Dropdown"
        },
        "id": {
         "p": "saida",
@@ -12210,101 +12020,58 @@
         {
          "ns": "dash_html_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "de",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "de",
-              "p": "saida",
-              "type": "opt"
-             },
-             "min": 0,
-             "step": 1,
-             "type": "number",
-             "value": 0
-            },
-            "type": "Input"
-           }
-          ]
+          "children": "todas as opções",
+          "className": "inp"
          },
          "type": "Div"
         },
         {
-         "ns": "dash_html_components",
+         "ns": "dash_core_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "passo",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "passo",
-              "p": "saida",
-              "type": "opt"
-             },
-             "min": null,
-             "step": 1,
-             "type": "number",
-             "value": 1
-            },
-            "type": "Input"
-           }
-          ]
+          "id": {
+           "k": "de",
+           "p": "saida",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 0
          },
-         "type": "Div"
+         "type": "Input"
         },
         {
-         "ns": "dash_html_components",
+         "ns": "dash_core_components",
          "props": {
-          "children": [
-           {
-            "ns": "dash_html_components",
-            "props": {
-             "children": "até",
-             "className": "opt-k"
-            },
-            "type": "Span"
-           },
-           {
-            "ns": "dash_core_components",
-            "props": {
-             "className": "inp",
-             "debounce": true,
-             "id": {
-              "k": "ate",
-              "p": "saida",
-              "type": "opt"
-             },
-             "min": null,
-             "step": 1,
-             "type": "number",
-             "value": 2
-            },
-            "type": "Input"
-           }
-          ]
+          "id": {
+           "k": "passo",
+           "p": "saida",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 1
          },
-         "type": "Div"
+         "type": "Input"
+        },
+        {
+         "ns": "dash_core_components",
+         "props": {
+          "id": {
+           "k": "ate",
+           "p": "saida",
+           "type": "opt"
+          },
+          "style": {
+           "display": "none"
+          },
+          "type": "number",
+          "value": 2
+         },
+         "type": "Input"
         }
        ],
        "className": "opt",

@@ -38,6 +38,16 @@ def valor(v) -> str:
     return num(float(v), 2)
 
 
+def option_name(meta: dict, v) -> str:
+    """A category parameter (schema `opcoes`) shows its option's name, not the number."""
+    opcoes = meta.get("opcoes")
+    if opcoes and isinstance(v, (int, float, np.number)) and float(v).is_integer():
+        i = int(v) - int(meta.get("min", 0))
+        if 0 <= i < len(opcoes):
+            return opcoes[i]
+    return valor(v)
+
+
 def _dias(v) -> str:
     dias = sorted(int(x) for x in (v or []))
     if dias == [1, 2, 3, 4, 5]:
@@ -184,7 +194,7 @@ def ficha(*, estrategia, params: dict, perfil: dict, espaco: dict,
     linhas = []
     for nome, meta in schema.items():
         v = params.get(nome, meta.get("default"))
-        linhas.append(_linha(meta.get("label", nome), valor(v),
+        linhas.append(_linha(meta.get("label", nome), option_name(meta, v),
                              _faixa(nome, v, espaco), nome))
     for nome, v in params.items():
         if nome not in schema and nome not in nomes_perfil:
