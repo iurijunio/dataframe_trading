@@ -24,6 +24,7 @@ from core.engine.execution import executar
 from . import avaliador, banco
 from .catalogo import PASSO_JANELA
 from .espaco import CAMPO_ALVO, CAMPO_STOP, Combinacao, Espaco
+from .scan_range import scan_range
 
 MAX_MEMBROS = 24
 MIN_TRADES_HORA_DIA = 40
@@ -288,15 +289,19 @@ def _detalhe(busca_id: int, casa_fina: str) -> dict:
 
 
 def regiao_para_varredura(busca_id: int, casa_fina: str) -> dict:
-    """Os campos do menu para minerar a região do nicho à mão: tempo, janela,
-    dias e direção do campeão (janela de = menor início, até = maior fim dos
-    membros) e, por campo minerável, a faixa dos membros com o passo da TELA
-    (não o proporcional da busca).
+    """The menu fields to mine the niche region by hand: the CHAMPION's
+    timeframe, entry window, closing, days and direction and, per mineable
+    field, the members' range with the SCREEN step (not the search's
+    proportional one), aligned to pass through the champion's value. Window
+    and closing do not widen to cover the members: they change the trades and
+    the Scan does not sweep them, so the union of the members' windows pushed
+    the champion itself out of the Scan (FR 9.4 in the search became -0.3).
+    The search's walk-forward goes along: the Scan's FR is the one before its
+    holdout.
 
-    A faixa é no mínimo a VIZINHANÇA do campeão (os mesmos degraus que fazem
-    duas combinações "parecidas"): no começo da busca o grupo pode ter um
-    membro só, e uma faixa de um valor não deixaria nada para minerar. A
-    janela não alarga: ela muda os trades, não é um parâmetro a varrer."""
+    A range is at least the champion's NEIGHBOURHOOD (the same steps that make
+    two combinations "alike"): early in the search a group may have a single
+    member, and a one-value range would leave nothing to mine."""
     from .grupos import DEGRAUS_GESTAO, DEGRAUS_PARAM
 
     def vizinhos(lista, v, k):
@@ -310,27 +315,21 @@ def regiao_para_varredura(busca_id: int, casa_fina: str) -> dict:
     camp = Combinacao.de_chave(elite["combo"])
     membros, _g = _membros(busca_id, elite)
     combos = [Combinacao.de_chave(m["combo"]) for m in membros]
-    mesmos = [x for x in combos if x.timeframe == camp.timeframe] or [camp]
     from strategies import registry
 
     schema = registry.carregar(c["estrategia"]).params_schema
-
-    def faixa(vals, passo, valor):
-        vals = sorted(set(vals))
-        return {"on": len(vals) > 1, "de": vals[0], "ate": vals[-1], "passo": passo,
-                "valor": valor}
 
     campos = {}
     for n in esp.nomes_params:
         v = dict(camp.params)[n]
         extra = [] if n == "saida" else vizinhos(esp.params_vals[n], v, DEGRAUS_PARAM)
-        campos[n] = faixa([dict(x.params)[n] for x in combos] + extra,
+        campos[n] = scan_range([dict(x.params)[n] for x in combos] + extra,
                           schema[n].get("step") or 1, v)
     if camp.stop_tipo == "sem":
         campos["stop_pontos"] = {"on": False, "valor": 0}
     else:
         pst = (esp.faixas.get("stop") or esp.catalogo["stop"].padrao)["tipos"]
-        campos[CAMPO_STOP[camp.stop_tipo]] = faixa(
+        campos[CAMPO_STOP[camp.stop_tipo]] = scan_range(
             [x.stop_valor for x in combos if x.stop_tipo == camp.stop_tipo]
             + vizinhos(esp.stops[camp.stop_tipo], camp.stop_valor, DEGRAUS_GESTAO),
             pst[camp.stop_tipo]["passo"], camp.stop_valor)
@@ -338,7 +337,7 @@ def regiao_para_varredura(busca_id: int, casa_fina: str) -> dict:
         campos["alvo_pontos"] = {"on": False, "valor": 0}
     else:
         pal = (esp.faixas.get("alvo") or esp.catalogo["alvo"].padrao)["tipos"]
-        campos[CAMPO_ALVO[camp.alvo_tipo]] = faixa(
+        campos[CAMPO_ALVO[camp.alvo_tipo]] = scan_range(
             [x.alvo_valor for x in combos if x.alvo_tipo == camp.alvo_tipo]
             + vizinhos(esp.alvos[camp.alvo_tipo], camp.alvo_valor, DEGRAUS_GESTAO),
             pal[camp.alvo_tipo]["passo"], camp.alvo_valor)
@@ -347,7 +346,7 @@ def regiao_para_varredura(busca_id: int, casa_fina: str) -> dict:
             ("alvo_atr_periodo", camp.alvo_atr_periodo, esp.alvo_periodos, "alvo_atr_periodo"),
             ("stop_candles", camp.stop_candles, esp.stop_candles, "stop_candles")):
         if v is not None and lista:
-            campos[campo] = faixa([getattr(x, attr) for x in combos if getattr(x, attr) is not None]
+            campos[campo] = scan_range([getattr(x, attr) for x in combos if getattr(x, attr) is not None]
                                   + vizinhos(lista, v, DEGRAUS_PARAM), 1, v)
     # demais campos da camada 4: os que a Varredura varre viram faixa; os
     # outros (fechamento, limites, horas sem entrada…) vão ao menu com o
@@ -358,21 +357,16 @@ def regiao_para_varredura(busca_id: int, casa_fina: str) -> dict:
     for n in esp.nomes_extras:
         if n in wfa_runner.CAMPOS_EXECUCAO_NOMES and _numero(camp_ex[n]):
             passo = (esp.faixas.get(n) or esp.catalogo[n].padrao).get("passo") or 1
-            campos[n] = faixa([dict(x.extras)[n] for x in combos if n in dict(x.extras)]
+            campos[n] = scan_range([dict(x.extras)[n] for x in combos if n in dict(x.extras)]
                               + vizinhos(esp.extras_vals[n], camp_ex[n], DEGRAUS_PARAM),
                               passo, camp_ex[n])
-    entrada_fim = max((x.fim for x in mesmos), key=esp._motor)
-    if "fechamento" in camp_ex:
-        camp_ex["fechamento"] = max(
-            [camp_ex["fechamento"]] + [dict(x.extras).get("fechamento") or camp_ex["fechamento"]
-                                       for x in mesmos], key=esp._motor)
     return {"timeframe": camp.timeframe, "perfil_extras": camp_ex,
-            "entrada_inicio": min((x.ini for x in mesmos), key=esp._motor),
-            "entrada_fim": entrada_fim,
+            "entrada_inicio": camp.ini, "entrada_fim": camp.fim,
             "dias_semana": list(camp.dias), "direcao": camp.direcao,
             "stop_tipo": "pontos" if camp.stop_tipo == "sem" else camp.stop_tipo,
             "alvo_tipo": "pontos" if camp.alvo_tipo == "sem" else camp.alvo_tipo,
-            "campos": campos, "simbolo": c["simbolo"], "estrategia": c["estrategia"]}
+            "campos": campos, "wf_config": dict(c["wf_config"]),
+            "simbolo": c["simbolo"], "estrategia": c["estrategia"]}
 
 
 def campeao_para_backtest(busca_id: int, casa_fina: str) -> dict:

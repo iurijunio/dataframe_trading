@@ -38,6 +38,9 @@ A large file became a package: the old file is a **shell** that only re-exports,
 | `ui/components/ao_vivo_panel.py` | `ui/components/ao_vivo/` |
 | `core/papel_leitura.py` | `core/leitura/` |
 
+`ui/callbacks_busca.py` is not a shell yet: its parts start moving to `ui/cb_busca/`
+(`region.py`: Mine the region). The niche region's Scan ranges are in `core/busca/scan_range.py`.
+
 To swap a name in a test (`monkeypatch`), target the package module where it is used, not the shell. A new
 split: only a change of place, proven by `scripts/verify_split.py --since <commit>`.
 

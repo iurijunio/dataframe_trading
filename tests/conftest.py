@@ -67,3 +67,29 @@ def _banco_isolado(tmp_path, monkeypatch):
     # ser confundido com) o estado_real.json de verdade
     monkeypatch.setattr(ui_data, "ESTADO_REAL",
                         tmp_path / "ao_vivo" / "estado_real.json")
+
+
+# ---------------------------------------------- a small Automatic Search (module scope)
+@pytest.fixture(scope="module")
+def busca(tmp_path_factory):
+    # the autouse fixture isolates per test; this search database lives the whole module
+    pasta = tmp_path_factory.mktemp("busca_det")
+    antes = (busca_banco.CAMINHO, busca_banco.PASTA)
+    busca_banco.CAMINHO, busca_banco.PASTA = pasta / "b.duckdb", pasta / "buscas"
+    try:
+        from tests import _busca_pequena
+
+        bid = _busca_pequena.rodar(4)
+        yield bid, (busca_banco.CAMINHO, busca_banco.PASTA)
+    finally:
+        busca_banco.CAMINHO, busca_banco.PASTA = antes
+
+
+@pytest.fixture
+def no_banco(busca, monkeypatch):
+    bid, (cam, pasta) = busca
+    monkeypatch.setattr(busca_banco, "CAMINHO", cam)
+    monkeypatch.setattr(busca_banco, "PASTA", pasta)
+    elites = [e for e in busca_banco.ler_elites(bid) if e["valida"]]
+    assert elites, "the small search found no valid elite"
+    return bid, elites[0]

@@ -3,6 +3,7 @@ paths:
   - "busca.py"
   - "core/busca/**"
   - "ui/callbacks_busca.py"
+  - "ui/cb_busca/**"
   - "ui/components/busca_panel.py"
   - "ui/assets/busca.js"
   - "ui/assets/busca.css"
@@ -23,6 +24,9 @@ paths:
   number (it redoes the best elites through the old path, with no tolerance).
   Valid until: the old Scan path is removed or the search engine changes again; then delete the proof and this line.
 - **Period fixed at creation** of the search: it does not change afterwards.
+- **"Mine the region"** writes the CHAMPION's window, closing and the search's walk-forward, and
+  ranges on the grid through the champion (`core/busca/scan_range.py`): never widen them to the members,
+  or the Scan loses the champion (`tests/test_busca_regiao.py`).
 - **"Open the champion in Backtest"** carries the search's slice (`store-combinacao`
   with `origem: "busca"`); Mine and Mine the region erase it.
   `perfil_da_busca` = menu profile + the protections.

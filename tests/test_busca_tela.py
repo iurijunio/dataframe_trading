@@ -164,6 +164,8 @@ PERFIL_BUSCA = ExecutionProfile(corretagem_por_contrato=1.25, fechamento="17:00"
 
 
 def test_ir_regiao_escreve_faixas_fixos_e_volta_para_a_varredura():
+    from ui.cb_busca import region
+
     r = {"timeframe": "M15", "entrada_inicio": "10:00", "entrada_fim": "11:30",
          "dias_semana": [2, 4], "direcao": "venda", "stop_tipo": "atr",
          "alvo_tipo": "multiplicador",
@@ -177,8 +179,8 @@ def test_ir_regiao_escreve_faixas_fixos_e_volta_para_a_varredura():
     ids_on = [{"p": "di_periodo"}, {"p": "stop_atr_mult"}, {"p": "breakeven_pct"}]
     ids_opt = [{"p": "di_periodo", "k": "de"}, {"p": "di_periodo", "k": "ate"},
                {"p": "outro", "k": "de"}]
-    o = _saida(CB._ir_regiao(r, cfg, ids_val, [1, 2, 3, 4], ids_on, [[], [], ["on"]],
-                             ids_opt, [0, 0, 9]))
+    o = _saida(region.go_to_region(r, cfg, region.ScanFields(
+        ids_val, [1, 2, 3, 4], ids_on, [[], [], ["on"]], ids_opt, [0, 0, 9])))
     assert o["val"] == [14, 1.5, 14, 40]                 # região + fixos da busca
     assert o["on"] == [["on"], [], []]                   # marca velha sai do minerar
     assert o["opt"] == [10, 20, 9]

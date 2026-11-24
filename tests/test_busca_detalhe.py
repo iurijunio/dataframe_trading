@@ -19,31 +19,6 @@ def _tem_parquet():
 pytestmark = pytest.mark.skipif(not _tem_parquet(), reason="sem Parquet do WIN")
 
 
-@pytest.fixture(scope="module")
-def busca(tmp_path_factory):
-    # o conftest isola por teste; aqui o banco vive o módulo inteiro
-    pasta = tmp_path_factory.mktemp("busca_det")
-    antes = (B.CAMINHO, B.PASTA)
-    B.CAMINHO, B.PASTA = pasta / "b.duckdb", pasta / "buscas"
-    try:
-        from tests import _busca_pequena
-
-        bid = _busca_pequena.rodar(4)
-        yield bid, (B.CAMINHO, B.PASTA)
-    finally:
-        B.CAMINHO, B.PASTA = antes
-
-
-@pytest.fixture
-def no_banco(busca, monkeypatch):
-    bid, (cam, pasta) = busca
-    monkeypatch.setattr(B, "CAMINHO", cam)
-    monkeypatch.setattr(B, "PASTA", pasta)
-    elites = [e for e in B.ler_elites(bid) if e["valida"]]
-    assert elites, "a busca pequena não achou elite válida"
-    return bid, elites[0]
-
-
 def test_kpis_sao_os_da_elite(no_banco):
     bid, e = no_banco
     d = D.detalhe(bid, e["casa"])
@@ -92,12 +67,13 @@ def test_regiao_contem_todos_os_membros(no_banco):
     membros, _ = D._membros(bid, e)
     camp = Combinacao.de_chave(e["combo"])
     assert r["timeframe"] == camp.timeframe and r["dias_semana"] == list(camp.dias)
-    assert r["entrada_inicio"] <= camp.ini and r["entrada_fim"] >= camp.fim
-    for m in membros:
-        c = Combinacao.de_chave(m["combo"])
-        for n, v in c.params:
-            f = r["campos"][n]
-            assert (f["de"] <= v <= f["ate"]) if f["on"] else v == f["de"]
+    assert (r["entrada_inicio"], r["entrada_fim"]) == (camp.ini, camp.fim)
+    # the range covers the members, narrowed onto the grid through the champion
+    for n, v in camp.params:
+        f = r["campos"][n]
+        vals = [dict(Combinacao.de_chave(m["combo"]).params)[n] for m in membros]
+        assert f["de"] <= v <= f["ate"] and round((v - f["de"]) / f["passo"], 9) % 1 == 0
+        assert f["de"] < min(vals) + f["passo"] and f["ate"] > max(vals) - f["passo"]
     campo = CAMPO_STOP[camp.stop_tipo]
     assert r["campos"][campo]["valor"] == camp.stop_valor
 
@@ -206,17 +182,3 @@ def test_regiao_nao_fecha_antes_do_fim_das_entradas(no_banco):
     f = ativo.ficha("WIN$N")
     assert ativo.janela_valida(r["entrada_inicio"], r["entrada_fim"], f,
                                r["perfil_extras"]["fechamento"]) is None
-
-
-def test_regiao_fecha_no_maior_fechamento_dos_membros(no_banco, monkeypatch):
-    bid, e = no_banco
-    camp = Combinacao.de_chave(e["combo"])
-    ex = dict(camp.extras)
-    outro = Combinacao(**{**camp.__dict__, "extras": tuple(sorted({**ex, "fechamento": "17:30"}.items()))})
-    camp1 = Combinacao(**{**camp.__dict__, "extras": tuple(sorted({**ex, "fechamento": "17:00"}.items()))})
-    el = {**e, "combo": camp1.chave()}
-    monkeypatch.setattr(D, "_elite", lambda _b, _c: el)
-    monkeypatch.setattr(D, "_membros", lambda _b, _el: ([el, {**e, "combo": outro.chave()}], None))
-    assert D.regiao_para_varredura(bid, e["casa"])["perfil_extras"]["fechamento"] == "17:30"
-    monkeypatch.setattr(D, "_membros", lambda _b, _el: ([el], None))
-    assert D.regiao_para_varredura(bid, e["casa"])["perfil_extras"]["fechamento"] == "17:00"

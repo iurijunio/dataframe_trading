@@ -24,6 +24,7 @@ from core.busca import catalogo as cat
 from core.busca.espaco import CAMPO_ALVO, CAMPO_STOP, Espaco
 from strategies import registry
 from ui import texts
+from ui.cb_busca import region
 
 from .callbacks import (MENU_COMBINACAO, MENU_PERFIL, _menu_atual, _simbolo,
                         menu_do_perfil, perfil_da_busca)
@@ -477,6 +478,7 @@ def register(app):
         Output("btn-run", "n_clicks", allow_duplicate=True),
         Output("mine-subtela", "value", allow_duplicate=True),
         Output("store-combinacao", "data", allow_duplicate=True),
+        *[Output(cid, "value", allow_duplicate=True) for cid, _k in region.WF_FIELDS],
         Input("busca-ir", "data"),
         State({"type": "val", "p": ALL}, "id"), State({"type": "val", "p": ALL}, "value"),
         State({"type": "opt-on", "p": ALL}, "id"), State({"type": "opt-on", "p": ALL}, "value"),
@@ -489,7 +491,7 @@ def register(app):
     )
     def ir(pedido, ids_val, vals, ids_on, ons, ids_opt, opts, n_run, estrategia,
            ativo, *menu):
-        nada = (no_update,) * (9 + len(MENU_PERFIL))
+        nada = (no_update,) * (9 + len(MENU_PERFIL) + len(region.WF_FIELDS))
         if not pedido or not pedido.get("casa"):
             return nada
         bid, casa = int(pedido["id"]), pedido["casa"]
@@ -500,24 +502,16 @@ def register(app):
                     (estrategia or registry.nome_atual(), _simbolo(ativo)):
                 return nada
             if pedido.get("acao") == "regiao":
-                return _ir_regiao(detalhe.regiao_para_varredura(bid, casa), cfg,
-                                  ids_val, vals, ids_on, ons, ids_opt, opts)
-            return _ir_backtest(detalhe.campeao_para_backtest(bid, casa), bid,
-                                ids_val, vals, ids_on, ons, ids_opt, opts, n_run,
-                                {cid: v for (cid, _p), v in zip(MENU_COMBINACAO, menu)})
+                r = detalhe.regiao_para_varredura(bid, casa)
+                campos = region.ScanFields(ids_val, vals, ids_on, ons, ids_opt, opts)
+                return (*region.go_to_region(r, cfg, campos), *region.wf_outputs(r))
+            return (*_ir_backtest(detalhe.campeao_para_backtest(bid, casa), bid,
+                                  ids_val, vals, ids_on, ons, ids_opt, opts, n_run,
+                                  {cid: v for (cid, _p), v in zip(MENU_COMBINACAO, menu)}),
+                    *region.wf_outputs(None))
         except (banco.BancoOcupado, ValueError) as erro:
             print(f"busca: não deu para abrir a casa {casa}: {erro}", flush=True)
             return nada
-
-
-def _menu_saida(m: dict) -> list:
-    """Os campos de `MENU_PERFIL` na ordem dos Outputs (no_update no que
-    `m` não traz)."""
-    return [m.get(cid, no_update) for cid, _p in MENU_PERFIL]
-
-
-def _data(v):
-    return str(v)[:10] if v else no_update
 
 
 def _ir_backtest(cb, bid, ids_val, vals, ids_on, ons, ids_opt, opts, n_run,
@@ -530,7 +524,7 @@ def _ir_backtest(cb, bid, ids_val, vals, ids_on, ons, ids_opt, opts, n_run,
     m, val_perfil = menu_do_perfil(cb["perfil"])
     novos = {**val_perfil, **cb["params"]}
     val = [novos.get(i["p"], v) for i, v in zip(ids_val, vals)]
-    escritos = {**m, "d-de": _data(cb["de"]), "d-ate": _data(cb["ate"])}
+    escritos = {**m, "d-de": region.date_output(cb["de"]), "d-ate": region.date_output(cb["ate"])}
     # a foto do menu DEPOIS desta escrita (o menu inteiro, como o clique na
     # Varredura): sem os demais campos, a linha nasceria "editado"
     store = {"origem": "busca", "n": bid, "params": cb["params"],
@@ -539,27 +533,5 @@ def _ir_backtest(cb, bid, ids_val, vals, ids_on, ons, ids_opt, opts, n_run,
                                  {**(menu or {}), **{k: v for k, v in escritos.items()
                                                      if v is not no_update}})}
     return (val, [no_update] * len(ids_on), [no_update] * len(ids_opt),
-            *_menu_saida(m), escritos["d-de"], escritos["d-ate"], ["on"],
+            *region.menu_outputs(m), escritos["d-de"], escritos["d-ate"], ["on"],
             (n_run or 0) + 1, "backtest", store)
-
-
-def _ir_regiao(r, cfg, ids_val, vals, ids_on, ons, ids_opt, opts):
-    """Minerar a região: as faixas do grupo nos campos da Varredura, sobre o
-    mesmo período e os mesmos fixos com que a busca rodou. Campo fora da
-    região sai do "minerar" (senão uma marca velha varreria o que a busca
-    nunca variou). A combinação aberta no Backtest é esquecida: o corte
-    dela não vale para a mineração nova."""
-    campos = r["campos"]
-    m, val_perfil = menu_do_perfil({**cfg["perfil_base"], **(r.get("perfil_extras") or {})}) \
-        if cfg.get("perfil_base") else ({}, {})
-    m.update({"e-timeframe": r["timeframe"], "e-ent-ini": r["entrada_inicio"],
-              "e-ent-fim": r["entrada_fim"], "e-dias": r["dias_semana"],
-              "e-direcao": r["direcao"], "e-stop-tipo": r["stop_tipo"],
-              "e-alvo-tipo": r["alvo_tipo"]})
-    novos = {**val_perfil, **{k: f["valor"] for k, f in campos.items()}}
-    val = [novos.get(i["p"], v) for i, v in zip(ids_val, vals)]
-    on = [["on"] if campos.get(i["p"], {}).get("on") else [] for i in ids_on]
-    opt = [campos[i["p"]].get(i["k"], o) if i["p"] in campos else o
-           for i, o in zip(ids_opt, opts)]
-    return (val, on, opt, *_menu_saida(m), _data(cfg.get("de")), _data(cfg.get("ate")),
-            no_update, no_update, "varredura", None)
