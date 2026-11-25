@@ -17,18 +17,19 @@ START = datetime(2026, 1, 5)
 HISTORY = [(T(2025, 12, 1, 10), T(2025, 12, 1, 11), 5.0, 2, 1.0)]
 
 
-def _stub_member(pid: int, name: str, wfa_id: int, symbol: str = "WIN$N") -> int:
+def _stub_member(pid: int, name: str, wfa_id: int, symbol: str = "WIN$N",
+                 history: list | None = None) -> int:
     vid = variantes.criar(name, "stub_strategy")
     factory.seed_active_plan(vid, wfa_id, symbol=symbol, strategy="stub_strategy")
     registry.adicionar_variante(pid, vid)
-    factory.seed_trades(wfa_id, HISTORY)
+    factory.seed_trades(wfa_id, history or HISTORY)
     return vid
 
 
 @pytest.fixture
 def live_env(banco, monkeypatch):
     monkeypatch.setattr(continuation, "load_strategy", lambda name: stub_strategy)
-    cache.CACHE._entries.clear()
+    cache.CACHE.clear()
     factory.seed_bars("WIN$N", START, 3)
     return factory.seed_portfolio("p", 50_000.0)
 
@@ -97,3 +98,46 @@ def test_load_uses_cache_on_second_call(live_env, monkeypatch):
     second = load(live_env)
     assert len(calls) == 1
     assert first.members[0].live == second.members[0].live
+
+
+def test_each_member_continuation_gets_its_own_cut(live_env, monkeypatch):
+    early = [(T(2025, 12, 1, 10), T(2025, 12, 1, 11), 5.0, 1)]
+    late = [(T(2025, 12, 5, 10), T(2025, 12, 5, 11), 5.0, 1)]
+    _stub_member(live_env, "early", 1, history=early)
+    _stub_member(live_env, "late", 2, history=late)
+    real = load_mod.continuation_trades
+    cuts = {}
+
+    def spy(con, plan, symbol, cut, today=None):
+        cuts[plan["wfa_id"]] = cut
+        return real(con, plan, symbol, cut)
+
+    monkeypatch.setattr(load_mod, "continuation_trades", spy)
+    load(live_env)
+    assert cuts == {1: T(2025, 12, 1, 11), 2: T(2025, 12, 5, 11)}
+
+
+def test_live_sessions_skip_partial_days_and_include_only_after_cut(live_env):
+    history = [(T(2026, 1, 5, 10), T(2026, 1, 5, 11), 5.0, 1)]
+    _stub_member(live_env, "a", 1, history=history)
+    with db_manager.connect_write() as con:
+        con.execute("UPDATE trading_days SET is_partial = true WHERE date = '2026-01-06'")
+    data = load(live_env, with_live=False)
+    assert data.live_sessions_by_day == (date(2026, 1, 7),)
+
+
+def test_failed_continuation_is_not_cached(live_env, monkeypatch):
+    _stub_member(live_env, "a", 1)
+    real = load_mod.continuation_trades
+    state = {"fail": True}
+
+    def flaky(*args, **kwargs):
+        if state["fail"]:
+            raise RuntimeError("boom")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(load_mod, "continuation_trades", flaky)
+    assert load(live_env).members[0].live_status == "failed"
+    assert len(cache.CACHE) == 0
+    state["fail"] = False
+    assert load(live_env).members[0].live_status == "ok"

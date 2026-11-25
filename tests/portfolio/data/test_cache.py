@@ -40,3 +40,10 @@ def test_cache_keeps_only_newest_key_per_plan():
 
 def test_module_cache_is_a_continuation_cache():
     assert isinstance(cache.CACHE, cache.ContinuationCache)
+
+
+def test_clear_empties_the_cache():
+    store = cache.ContinuationCache()
+    store.put(cache.cache_key(1, T1), TRADES)
+    store.clear()
+    assert len(store) == 0

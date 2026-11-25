@@ -32,6 +32,9 @@ class ContinuationCache:
             del self._entries[old]
         self._entries[key] = trades
 
+    def clear(self) -> None:
+        self._entries.clear()
+
     def __len__(self) -> int:
         return len(self._entries)
 
