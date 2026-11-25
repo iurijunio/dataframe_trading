@@ -157,6 +157,7 @@ Existing project references:
 | Portfolio | `.claude/rules/portfolio.md` |
 | any screen | `.claude/rules/ui.md` |
 | any code | `.claude/rules/small-code.md` |
+| agents, models, browser reads, sessions (cost) | `.claude/rules/cost.md` |
 
 To resume a delivery, see pending items or know which document to trust:
 `docs/agents/state.md`. File map: `docs/agents/architecture.md`.
@@ -169,3 +170,4 @@ Map: `core/` calculations/data; `strategies/` signals; `configs/` parameters;
 Use agents only when they save real work, per the task size.
 With no agent available, report your own execution; do not claim an independent review.
 Agents: `.claude/agents/`.
+

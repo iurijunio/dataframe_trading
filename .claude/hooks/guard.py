@@ -10,6 +10,9 @@ import sys
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cost_rules  # noqa: E402  (sibling module, path set above)
+
 LINE_LIMIT = 600
 APP_PORT = 8050
 TEXT_SUFFIXES = {".py", ".md", ".css", ".js", ".json", ".jsonl", ".txt", ".sql", ".yaml", ".yml", ".html", ".csv", ".log"}
@@ -70,6 +73,13 @@ def app_is_open() -> bool:
     with socket.socket() as s:
         s.settimeout(0.2)
         return s.connect_ex(("127.0.0.1", APP_PORT)) == 0
+
+
+def state_age() -> float | None:
+    try:
+        return time.time() - STATE_FILE.stat().st_mtime
+    except OSError:  # swallow: no state file means no capture age to report
+        return None
 
 
 def count_lines(path: str) -> int:
@@ -146,7 +156,13 @@ def decide(tool: str, tool_input: dict, is_open=app_is_open, line_count=count_li
     if tool in SHELLS:
         return shell_reason(tool_input, is_open)
     if tool == "mcp__Claude_Browser__preview_start":
-        return APP_COPY if tool_input.get("name") == "dataframe" and is_open() else None
+        if tool_input.get("name") == "dataframe" and is_open():
+            return APP_COPY + " " + cost_rules.preview_wait_reason(state_age())
+        return None
+    if tool in ("Agent", "Task"):
+        return cost_rules.agent_reason(tool_input)
+    if tool in cost_rules.BROWSER_READS:
+        return cost_rules.browser_read_reason(tool, tool_input)
     if tool == "Read":
         return read_reason(tool_input, line_count)
     return None
