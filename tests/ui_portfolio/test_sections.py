@@ -15,6 +15,7 @@ from core.portfolio.analysis.contracts import (
 from core.portfolio.analysis.report import build_report
 from ui.portfolio import ids, layout, texts
 from ui.portfolio.sections import cards, chart, kpis, legend, topbar
+from ui.portfolio.sections.metric_format import MISSING
 from ui.portfolio.sections.topbar import PortfolioChoice, StrategyChoice
 
 T0 = datetime(2024, 1, 2, 10, 0)
@@ -236,3 +237,31 @@ def test_no_dict_as_html_child():
         kids = getattr(comp, "children", None)
         kids = kids if isinstance(kids, (list, tuple)) else [kids]
         assert not [k for k in kids if isinstance(k, dict)], comp
+
+
+def test_infinite_profit_factor_is_not_missing_data():
+    winners = member(1, history=(trade(0, 10.0), trade(2, 5.0)), live=(trade(6, 4.0),))
+    report = build_report(portfolio([winners]))
+    pf_kpi = kpis.render(report)[2]
+    assert texts.KPI_LABELS["profit_factor"] in text_of(pf_kpi)
+    value, live_line = pf_kpi.children[1], pf_kpi.children[2]
+    assert value.children == texts.INFINITE and live_line.children[-1].children == texts.INFINITE
+    assert "sem perda ainda" in texts.KPI_TIPS["profit_factor"]
+    pf_row = [r for r in walk(card_of(cards.render(report), 1)) if isinstance(r, html.Tr)][2]
+    assert [td.children for td in pf_row.children[1:3]] == [texts.INFINITE, texts.INFINITE]
+    assert pf_row.children[1].title == texts.INFINITE_TIP
+    no_live = build_report(portfolio([member(1, live=())]))
+    assert MISSING in text_of(kpis.render(no_live)[2])
+
+
+def test_kpis_with_no_combined_trades_show_the_empty_message():
+    report = build_report(portfolio([member(1), member(2)]), frozenset({1, 2}))
+    shown = kpis.render(report)
+    assert len(shown) == 1 and texts.NONE_INCLUDED in text_of(shown)
+
+
+def test_blank_header_cells_are_hidden_from_screen_readers():
+    children = cards.render(build_report(portfolio([member(1)])))
+    head = [c for c in walk(children) if isinstance(c, html.Thead)][0]
+    cells = head.children.children
+    assert [getattr(cells[i], "aria-hidden", None) for i in (0, 3)] == ["true", "true"]

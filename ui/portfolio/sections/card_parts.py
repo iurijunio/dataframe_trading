@@ -9,7 +9,7 @@ from core.portfolio.analysis.performance import PeriodStats, Variation
 from ui.components.cartao import dica
 from ui.portfolio import ids, texts
 from ui.portfolio.icons import icon
-from ui.portfolio.sections.metric_format import DIRECTION, delta_chip, metric_text
+from ui.portfolio.sections.metric_format import DIRECTION, delta_chip, infinite, metric_text
 
 
 def tag(text: str, kind: str, icon_name: str | None = None, tip: str | None = None) -> html.Span:
@@ -37,14 +37,24 @@ def remove_button(variant_id: int, name: str) -> html.Button:
                        **{"aria-label": texts.REMOVE_ARIA.format(name=name)})
 
 
+def value_cell(key: str, stats: PeriodStats, currency: str, classes: str) -> html.Td:
+    """A value; an infinite profit factor carries its meaning in the title (the card has no (?))."""
+    title = texts.INFINITE_TIP if infinite(key, stats) else None
+    return html.Td(metric_text(key, stats, currency), className=classes, title=title)
+
+
+def blank_header() -> html.Th:
+    return html.Th("", **{"aria-hidden": "true"})
+
+
 def mini_row(key: str, columns: tuple[PeriodStats, PeriodStats], variation: Variation,
              currency: str) -> html.Tr:
     history, live = columns
     chip = delta_chip(getattr(variation, key), DIRECTION[key], arrow=True)
     return html.Tr([
         html.Th(texts.MINI_LABELS[key], scope="row"),
-        html.Td(metric_text(key, history, currency), className="pv2-n"),
-        html.Td(metric_text(key, live, currency), className="pv2-n pv2-live"),
+        value_cell(key, history, currency, "pv2-n"),
+        value_cell(key, live, currency, "pv2-n pv2-live"),
         html.Td(chip),
     ])
 
@@ -52,7 +62,7 @@ def mini_row(key: str, columns: tuple[PeriodStats, PeriodStats], variation: Vari
 def mini_table(columns: tuple[PeriodStats, PeriodStats], variation: Variation, currency: str
                ) -> html.Table:
     """History x live rows for profit per trade, profit factor and win rate, with the variation."""
-    head = html.Thead(html.Tr([html.Th(""), html.Th(texts.HISTORY), html.Th(texts.LIVE), html.Th("")]))
+    head = html.Thead(html.Tr([blank_header(), html.Th(texts.HISTORY), html.Th(texts.LIVE), blank_header()]))
     rows = [mini_row(key, columns, variation, currency) for key in texts.MINI_LABELS]
     return html.Table([head, html.Tbody(rows)], className="pv2-mini")
 

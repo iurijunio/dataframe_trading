@@ -13,6 +13,7 @@ from core.portfolio.analysis.performance import PeriodStats
 from core.portfolio.analysis.report import CombinedReport, PortfolioReport
 from ui.components.cartao import dica
 from ui.portfolio import texts
+from ui.portfolio.figures import empty_message
 from ui.portfolio.sections.metric_format import (
     DIRECTION,
     MISSING,
@@ -54,6 +55,6 @@ def render(report: PortfolioReport | None) -> list:
     if combined is None:
         return [html.Div(texts.NO_CAPITAL, className="pv2-kpis-empty")]
     if not combined.total.trades:
-        return []
+        return [html.Div(empty_message(report) or texts.NONE_INCLUDED, className="pv2-kpis-empty")]
     simulated = bool(report.excluded)
     return [kpi(key, combined, report.currency, simulated) for key in texts.KPI_LABELS]

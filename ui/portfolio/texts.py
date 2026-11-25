@@ -43,7 +43,8 @@ KPI_TIPS = {
         "Atenção: 10% a 20%. Ruim: acima de 20%."
     ),
     "profit_factor": (
-        "Quanto ganha para cada R$ 1,00 que perde. Bom: acima de 1,3. Ruim: abaixo de 1,0 (perde dinheiro)."
+        "Quanto ganha para cada R$ 1,00 que perde. Bom: acima de 1,3. Ruim: abaixo de 1,0 (perde dinheiro). "
+        + "∞: sem perda ainda."
     ),
     "sharpe": "Retorno em relação à oscilação diária. Bom: acima de 1. Ruim: abaixo de 0,5.",
     "win_rate": (
@@ -82,6 +83,8 @@ REMOVE_TITLE = "Remover do portfólio"
 REMOVE_CONFIRM = "Remover {name} do portfólio? O plano e o histórico da estratégia não mudam."
 RESTORE = "Restaurar tudo"
 NONE_INCLUDED = "Nenhuma estratégia incluída"
+INFINITE = "∞"  # profit factor with no losing trade
+INFINITE_TIP = "Profit factor infinito: sem perda ainda."
 TIP_PLAN = (
     "Estratégia com plano ativo entra nas curvas e nas contas. "
     "Sem plano ativo, fica na lista mas fora dos números."

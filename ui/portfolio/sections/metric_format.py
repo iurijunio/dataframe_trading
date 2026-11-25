@@ -9,9 +9,10 @@ from dash import html
 
 from core.portfolio.analysis.performance import PeriodStats
 from ui.components.cartao import dinheiro, inteiro, num, pct
+from ui.portfolio import texts
 from ui.portfolio.icons import icon
 
-MISSING = "—"  # em dash: no value, or not finite (the mockup shows an infinite profit factor so)
+MISSING = "—"  # em dash: no value (an infinite profit factor has its own sign)
 HIDDEN_BELOW = 0.5  # a variation under half a percent is noise: not shown
 SHOWN_CAP = 999.0
 
@@ -42,9 +43,15 @@ def metric_text(key: str, stats: PeriodStats, currency: str) -> str:
         return money(v, currency, signed=True)
     if key == "max_drawdown":
         return money(-v if finite(v) else None, currency)
+    if v == math.inf and key == "profit_factor":
+        return texts.INFINITE  # no losing trade yet: not the same as no data
     if not finite(v):
         return MISSING
     return pct(v) if key == "win_rate" else num(v)
+
+
+def infinite(key: str, stats: PeriodStats) -> bool:
+    return key == "profit_factor" and stats.profit_factor == math.inf
 
 
 def metric_value(key: str, stats: PeriodStats) -> float | None:
