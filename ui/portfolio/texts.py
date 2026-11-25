@@ -26,17 +26,17 @@ STRATEGY = "Estratégia"
 STRATEGY_OPTION_NO_PLAN = "{name} (sem plano ativo)"
 ADD_STRATEGY = "Adicionar estratégia"
 
-# ---- messages of the top bar actions (MoedaMista shows the exception's own text)
-NAME_REQUIRED = "Dê um nome ao portfólio."
+# ---- messages of the top bar actions (MoedaMista shows MIXED_CURRENCY via mixed_currency)
+NAME_REQUIRED = "Digite um nome para criar o portfólio."
 CAPITAL_SAVED = "Capital salvo."
-CAPITAL_INVALID = "Capital inválido: digite um valor positivo."
-REMOVE_BLOCKED = "Desligue o portfólio antes de remover uma estratégia."
-SAVE_FAILED = "Não deu para gravar agora. Tente de novo."
-LOAD_FAILED = "Não deu para ler o portfólio. Tente de novo."
-DRAW_FAILED = "Não deu para desenhar o portfólio. Tente de novo."
+CAPITAL_INVALID = "Capital inválido. Digite um valor maior que zero, ex.: 10.000,00."
+REMOVE_BLOCKED = "O portfólio está ligado. Desligue-o antes de remover uma estratégia."
+SAVE_FAILED = "Não foi possível salvar agora. Tente de novo em instantes."
+LOAD_FAILED = "Não foi possível abrir o portfólio. Tente de novo em instantes."
+DRAW_FAILED = "Não foi possível desenhar o portfólio. Escolha o portfólio de novo."
 MIXED_CURRENCY = (
-    "O portfólio mistura {currencies}: estratégias de moedas diferentes "
-    "não podem ficar no mesmo portfólio."
+    "Não dá para juntar estratégias em {currencies} no mesmo portfólio. "
+    "Use um portfólio para cada moeda."
 )
 
 # ---- KPI strip (combined portfolio)
@@ -67,7 +67,7 @@ KPI_TIPS = {
     ),
     "trades": "Quantidade de operações. Bom: 100 ou mais. Ruim: menos de 30 (número instável).",
 }
-NO_CAPITAL = "Defina o capital do portfólio para ver o combinado."
+NO_CAPITAL = "Defina o capital do portfólio na barra acima para ver o combinado."
 
 # ---- cards column
 CARDS_ARIA = "Estratégias"
@@ -98,7 +98,10 @@ REMOVE_CONFIRM = "Remover {name} do portfólio? O plano e o histórico da estrat
 RESTORE = "Restaurar tudo"
 NONE_INCLUDED = "Nenhuma estratégia incluída"
 INFINITE = "∞"  # profit factor with no losing trade
-INFINITE_TIP = "Profit factor infinito: sem perda ainda."
+INFINITE_TIP = (
+    "Profit factor infinito: nenhum trade perdedor ainda. Bom: acima de 1,3 com 30 trades ou mais. "
+    "Ruim: abaixo de 1,0."
+)
 TIP_PLAN = (
     "Estratégia com plano ativo entra nas curvas e nas contas. "
     "Sem plano ativo, fica na lista mas fora dos números."
@@ -130,13 +133,15 @@ MEMBER_STATE_TIPS = {
 }
 # Live (continuation) state on a card; OK shows the live numbers, so it has no text
 LIVE_STATUS = {
-    LiveStatus.PENDING: "calculando o no ar…",
+    LiveStatus.PENDING: "calculando o período no ar…",
     LiveStatus.FAILED: "no ar indisponível",
 }
 
 # Notices: the analysis only gives a code, the words live here
 NOTICES = {
-    NoticeCode.CONTINUATION_FAILED: "{member}: não deu para calcular o no ar. Mostrando só o histórico.",
+    NoticeCode.CONTINUATION_FAILED: (
+        "{member}: não foi possível calcular o período no ar. Mostrando só o histórico."
+    ),
 }
 NOTICE_NO_MEMBER = "o portfólio"
 

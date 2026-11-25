@@ -20,7 +20,7 @@ backtest and jumps to it:
 | Walk-Forward | `wfa.py`, `wfa_runner.py`, `wfa_store.py` | `components/wfa_panel.py` |
 | Candidate | `candidata.py`, `candidata_runner.py`, `aleatorio.py`, `spa.py`, `tamanho.py`, `plano.py` | `callbacks_candidata.py`, `components/candidata_panel.py` |
 | Strategies | `variantes.py` | `callbacks_estrategias.py`, `components/estrategias_panel.py` |
-| Portfolio | `portfolio.py` | `callbacks_portfolio.py`, `components/portfolio_panel.py` |
+| Portfolio | `portfolio/__init__.py` (registry: portfolios, members, currency); `portfolio/analysis/` (pure report: history x live, combined curve, metrics); `portfolio/data/` (read-only load: members, WFA history, continuation, its cache) | `portfolio/` (new Portfolio screen: layout, sections, callbacks, texts); `callbacks_portfolio.py`, `components/portfolio_panel.py` |
 | Live | `ao_vivo.py`, `diario.py`, `codigo.py`, `captura.py` (the capture process is the root `captura.py`, opened by `captura.bat`), `papel.py`, `papel_leitura.py`, `papel_vivo.py`, `papel_backtest.py`, `conferencia_ordens.py`, `ordens_backtest.py`, `corretora.py`, `ordens.py`, `diario_ordens.py`, `comandos.py`, `contrato_dia.py` | `callbacks_ao_vivo.py`, `components/ao_vivo_panel.py`, `callbacks_pregao.py`, `components/pregao_panel.py`, `callbacks_operacao.py`, `components/operacao_panel.py`, `components/ordens_panel.py` |
 
 Others: `core/mt5_source.py` (synchronization with MT5, no button on the screen — the
