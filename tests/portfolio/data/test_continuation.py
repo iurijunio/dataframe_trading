@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import numpy as np
@@ -175,3 +175,14 @@ def test_running_session_on_a_closed_candle_runs_with_closed_candle(stub, monkey
     seen = _spy_open_candle(monkeypatch)
     _run({**stub, "profile": {"timeframe": "M5"}}, BEFORE_ALL)
     assert seen == [False]
+
+
+def test_trade_entering_at_the_cut_is_history_one_bar_later_is_live(stub):
+    # live is entry_ts > cut, strictly: a trade entering exactly at the cut belongs to the history
+    every = _run(stub, BEFORE_ALL)
+    target = every[2]
+    at_cut = _run(stub, target.entry_ts)
+    assert target not in at_cut
+    assert at_cut == every[3:]
+    one_bar_before = _run(stub, target.entry_ts - timedelta(minutes=1))
+    assert one_bar_before == every[2:]

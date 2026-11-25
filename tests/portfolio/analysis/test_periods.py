@@ -32,3 +32,12 @@ def test_split_uses_entry_after_cut():
     assert history == (at_cut,)
     assert live == (after,)
     assert split((at_cut, after), None) == ((at_cut, after), ())
+
+
+def test_member_cut_is_max_exit_of_unsorted_trades():
+    trades = (
+        trade(T0, datetime(2024, 1, 10, 11)),
+        trade(T0, datetime(2024, 1, 5, 11)),
+        trade(T0, datetime(2024, 1, 8, 11)),
+    )
+    assert member_cut(trades) == datetime(2024, 1, 10, 11)

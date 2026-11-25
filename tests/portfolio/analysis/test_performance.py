@@ -89,3 +89,10 @@ def test_no_live_trades_gives_empty_live_and_no_variation():
     live = period_stats((), 10000.0)
     assert live == EMPTY
     assert variation(hist, live) == EMPTY_VARIATION
+
+
+def test_variation_against_a_negative_history_is_an_improvement():
+    # -100 -> -50 per trade is better: the change is over |history|, so it reads +50 %, not -50 %
+    hist = PeriodStats(5, 1.0, 1.0, 1.0, 1.0, 0.5, 1.0, -100.0)
+    live = PeriodStats(5, 1.0, 1.0, 1.0, 1.0, 0.5, 1.0, -50.0)
+    assert variation(hist, live).profit_per_trade == pytest.approx(50.0)
