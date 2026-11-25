@@ -138,3 +138,14 @@ def test_excluding_non_ok_member_keeps_total_and_gives_baseline():
     assert report.combined.total == plain.total
     assert report.combined.baseline_total == plain.total
     assert report.members[1].state == MemberState.NO_PLAN and report.members[1].excluded is True
+
+
+def test_exclusion_of_a_removed_member_is_ignored():
+    # a strategy switched off and then removed leaves its id behind: the report must not stay "simulado"
+    data = portfolio([member(1, [trade(0, 10.0)])])
+    report = build_report(data, frozenset({1, 99}))
+    assert report.excluded == frozenset({1})
+    stale_only = build_report(data, frozenset({99}))
+    assert stale_only.excluded == frozenset()
+    assert stale_only.combined.baseline_total is None
+    assert stale_only.combined == build_report(data).combined

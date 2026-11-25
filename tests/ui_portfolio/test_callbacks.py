@@ -153,10 +153,10 @@ def test_mixed_currency_message_names_strategies_not_variants(fns, two_members, 
     pid, first, second = two_members
     mes = variantes.criar("mes", "rompimento_canal")
     seed_active_plan(mes, 30, symbol="MES")
-    form = dict(portfolio_id=pid, add=mes, capital="10.000,00", removing=None)
+    form = dict(portfolio_id=pid, add=mes, capital="10.000,00", removing=None, excluded={})
     fire(monkeypatch, members, ids.ADD_BUTTON, 1)
     open_it(fns, monkeypatch, pid)
-    changed, message, picked = fns["change_members"]((1, None, 0), form)
+    changed, message, picked, _excluded = fns["change_members"]((1, None, 0), form)
     assert message == texts.MIXED_CURRENCY.format(currencies="R$ e US$")
     assert "estratégias" in message and "variante" not in message
     assert [m["variante_id"] for m in registry.membros(pid)] == [first, second]
@@ -172,14 +172,14 @@ def test_mixed_currency_text_lists_every_symbol():
 def test_save_capital_reads_pt_br_and_invalidates(fns, two_members, monkeypatch):
     pid, *_ = two_members
     open_it(fns, monkeypatch, pid)
-    form = dict(portfolio_id=pid, add=None, capital="R$ 25.000,50", removing=None)
+    form = dict(portfolio_id=pid, add=None, capital="R$ 25.000,50", removing=None, excluded={})
     fire(monkeypatch, members, ids.CAPITAL_SAVE, 1)
-    _changed, message, _picked = fns["change_members"]((0, None, 1), form)
+    _changed, message, _picked, _excluded = fns["change_members"]((0, None, 1), form)
     assert message == texts.CAPITAL_SAVED and report_cache.CACHE.get(pid) is None
     row = next(r for r in registry.listar() if r["portfolio_id"] == pid)
     assert row["capital"] == 25_000.5
     open_it(fns, monkeypatch, pid)
-    changed, message, _picked = fns["change_members"]((0, None, 2), {**form, "capital": "-3"})
+    changed, message, _picked, _excluded = fns["change_members"]((0, None, 2), {**form, "capital": "-3"})
     assert message == texts.CAPITAL_INVALID
     assert changed is no_update and report_cache.CACHE.get(pid) is not None
 
@@ -188,8 +188,8 @@ def test_add_without_a_strategy_picked_saves_nothing(fns, two_members, monkeypat
     pid, *_ = two_members
     open_it(fns, monkeypatch, pid)
     fire(monkeypatch, members, ids.ADD_BUTTON, 1)
-    form = dict(portfolio_id=pid, add=None, capital="", removing=None)
-    changed, message, _picked = fns["change_members"]((1, None, 0), form)
+    form = dict(portfolio_id=pid, add=None, capital="", removing=None, excluded={})
+    changed, message, _picked, _excluded = fns["change_members"]((1, None, 0), form)
     assert changed is no_update and message == [] and report_cache.CACHE.get(pid) is not None
 
 
@@ -216,8 +216,8 @@ def test_remove_asks_first_then_removes(fns, two_members, monkeypatch):
     removing, shown, question = fns["ask_remove"]([0, 1], pid)
     assert (removing, shown) == (second, True) and "beta" in question
     fire(monkeypatch, members, ids.REMOVE_CONFIRM, 1)
-    form = dict(portfolio_id=pid, add=None, capital="", removing=removing)
-    _changed, message, _picked = fns["change_members"]((0, 1, 0), form)
+    form = dict(portfolio_id=pid, add=None, capital="", removing=removing, excluded={})
+    _changed, message, _picked, _excluded = fns["change_members"]((0, 1, 0), form)
     assert message == [] and [m["variante_id"] for m in registry.membros(pid)] == [first]
 
 

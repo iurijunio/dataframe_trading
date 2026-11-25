@@ -130,10 +130,23 @@ def change_members(clicks: tuple, form: dict) -> tuple:
         outcome = Outcome(saved=True, message=texts.SAVE_FAILED)  # state unknown: reload to show the truth
     message = [] if outcome.message is None else outcome.message
     if not outcome.saved:
-        return no_update, message, no_update
+        return no_update, message, no_update, no_update
     report_cache.invalidate(portfolio_id)
     changed = {"portfolio_id": portfolio_id, "nonce": time.time_ns()}
-    return changed, message, None if trigger == ids.ADD_BUTTON else no_update
+    picked = None if trigger == ids.ADD_BUTTON else no_update
+    return changed, message, picked, member_exclusions(form["excluded"], portfolio_id)
+
+
+def member_exclusions(excluded: dict | None, portfolio_id: int):
+    """The exclusion store without ids that are no longer members (or `no_update` when none left):
+    a strategy switched off and then removed would otherwise come back switched off when re-added."""
+    key = str(portfolio_id)
+    stored = list((excluded or {}).get(key, []))
+    if not stored:
+        return no_update
+    current = {m["variante_id"] for m in registry.membros(portfolio_id)}
+    kept = [v for v in stored if v in current]
+    return no_update if kept == stored else {**excluded, key: kept}
 
 
 def ask_remove(_clicks, portfolio_id) -> tuple:
@@ -157,10 +170,12 @@ def register(app) -> None:
     clicks = (Input(ids.ADD_BUTTON, "n_clicks"), Input(ids.REMOVE_CONFIRM, "submit_n_clicks"),
               Input(ids.CAPITAL_SAVE, "n_clicks"))
     form = dict(portfolio_id=State(ids.PORTFOLIO_SELECT, "value"), add=State(ids.ADD_SELECT, "value"),
-                capital=State(ids.CAPITAL_INPUT, "value"), removing=State(ids.STORE_REMOVING, "data"))
+                capital=State(ids.CAPITAL_INPUT, "value"), removing=State(ids.STORE_REMOVING, "data"),
+                excluded=State(ids.STORE_EXCLUDED, "data"))
     app.callback(output=[Output(ids.STORE_CHANGED, "data"),
                          Output(ids.MESSAGE, "children", allow_duplicate=True),
-                         Output(ids.ADD_SELECT, "value")],
+                         Output(ids.ADD_SELECT, "value"),
+                         Output(ids.STORE_EXCLUDED, "data", allow_duplicate=True)],
                  inputs=dict(clicks=clicks, form=form), prevent_initial_call=True)(change_members)
     app.callback(Output(ids.STORE_REMOVING, "data"), Output(ids.REMOVE_CONFIRM, "displayed"),
                  Output(ids.REMOVE_CONFIRM, "message"),

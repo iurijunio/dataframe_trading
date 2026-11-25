@@ -129,6 +129,8 @@ def all_ok_trades(data: PortfolioInput, reports: tuple[MemberReport, ...]) -> tu
 
 
 def build_report(data: PortfolioInput, excluded: frozenset[int] = frozenset()) -> PortfolioReport:
+    # the browser store can outlive a member (switched off, then removed): only members count
+    excluded = frozenset(excluded) & {m.variant_id for m in data.members}
     members = tuple(build_member(m, m.variant_id in excluded) for m in data.members)
     combined = None  # None when the portfolio capital is not set or not positive
     if has_capital(data.capital):
