@@ -19,10 +19,11 @@ from ui.portfolio.sections.metric_format import day, money
 from ui.portfolio.sections.spark import SparkLook, TimeSpan, sparkline, span_of
 
 
-def restore_bar() -> html.Div:
+def restore_bar(shown: bool) -> html.Div:
+    """Always on the page (a callback listens to it); shown only while something is excluded."""
     button = html.Button(icon("reset", 15), id=ids.RESTORE, n_clicks=0, className="pv2-icbtn",
                          title=texts.RESTORE, **{"aria-label": texts.RESTORE})
-    return html.Div(button, className="pv2-left-h")
+    return html.Div(button, className="pv2-left-h", style=None if shown else {"display": "none"})
 
 
 def empty(text: str) -> html.Div:
@@ -71,9 +72,9 @@ def combined_block(report: PortfolioReport, span: TimeSpan | None, highlighted: 
 
 def render(report: PortfolioReport | None, highlighted: int | None = None) -> list:
     if report is None:
-        return []
+        return [restore_bar(False)]
     span = span_of(report)
     ctx = CardContext(report.currency, span, report.warnings, highlighted)
-    head = [restore_bar()] if report.excluded else []
+    head = [restore_bar(bool(report.excluded))]
     members = [member_card(m, member_color(i), ctx) for i, m in enumerate(report.members)]
     return head + combined_block(report, span, highlighted) + members

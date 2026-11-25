@@ -24,8 +24,8 @@
 #pv2-panel .pv2-n{font-family:var(--mono);font-variant-numeric:tabular-nums;}
 #pv2-panel .pv2-fs{font-size:11px;}
 #pv2-panel .pv2-spacer{flex:1;}
-#pv2-panel .pv2-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);
-  white-space:nowrap;}
+#pv2-panel .pv2-sr,#pv2-panel .pv2-swt .dash-options-list-option-text{position:absolute;width:1px;height:1px;
+  overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
 #pv2-panel :focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
 #pv2-panel .dica-mark{width:15px;height:15px;margin-left:5px;border-color:#5a5a62;font-size:9.5px;
   flex:0 0 auto;}

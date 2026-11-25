@@ -163,10 +163,13 @@ def test_card_variation_uses_member_variation_with_arrows():
 def test_combined_card_first_with_simulated_chip_and_restore_only_when_excluded():
     data = portfolio([member(1), member(2)])
     plain = cards.render(build_report(data))
-    assert texts.COMBINED_NAME in text_of(plain[0]) and texts.SIMULATED not in text_of(plain)
-    assert not with_id(plain, ids.RESTORE)
+    # the restore bar is always first (a callback listens to it) and hidden until something is excluded
+    assert texts.COMBINED_NAME in text_of(plain[1]) and texts.SIMULATED not in text_of(plain)
+    assert with_id(plain[0], ids.RESTORE) and plain[0].style == {"display": "none"}
     excluded = cards.render(build_report(data, frozenset({2})))
-    assert with_id(excluded, ids.RESTORE) and texts.SIMULATED in text_of(excluded)
+    assert with_id(excluded[0], ids.RESTORE) and excluded[0].style is None
+    assert texts.SIMULATED in text_of(excluded)
+    assert with_id(cards.render(None), ids.RESTORE)
     off = card_of(excluded, 2)
     assert texts.EXCLUDED in text_of(off) and has_class(off, "pv2-excl")
     switch = with_id(off, ids.include_switch(2))[0]

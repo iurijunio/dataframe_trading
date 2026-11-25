@@ -22,9 +22,12 @@ def tag(text: str, kind: str, icon_name: str | None = None, tip: str | None = No
 
 
 def include_switch(variant_id: int, name: str, included: bool) -> html.Div:
-    """The exclude switch: a Checklist (value [id] = included) styled as a toggle."""
-    option = {"label": html.Span(texts.INCLUDE_ARIA.format(name=name), className="pv2-sr"),
-              "value": variant_id}
+    """The exclude switch: a Checklist (value [id] = included) styled as a toggle.
+
+    Dash 4 renders an option label as text (a component there is React error #31), so the label is
+    the plain accessible name; the CSS hides its text visually (`.pv2-swt .dash-options-list-option-text`).
+    """
+    option = {"label": texts.INCLUDE_ARIA.format(name=name), "value": variant_id}
     box = dcc.Checklist(id=ids.include_switch(variant_id), options=[option],
                         value=[variant_id] if included else [], className="pv2-swt",
                         inputClassName="pv2-swt-input")
