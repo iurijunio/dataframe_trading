@@ -55,7 +55,8 @@ def remove_button(variant_id: int) -> dict:
     return {"type": REMOVE_TYPE, "index": variant_id}
 
 
-def card(variant_id: int) -> dict:
+def card(variant_id: int | str) -> dict:
+    """Pick button of a card; the combined card uses the chart's combined line key."""
     return {"type": CARD_TYPE, "index": variant_id}
 
 

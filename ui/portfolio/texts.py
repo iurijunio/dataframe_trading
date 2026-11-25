@@ -97,6 +97,8 @@ TIP_HISTORY_LIVE = (
 TIP_RECORDED_ANYWAY = "Plano gravado passando por cima do veredito da Candidata. Pendências no dia: {items}."
 PENDING_ITEM = "{name} ({reason})"
 PENDING_SEPARATOR = "; "
+PENDING_NONE = "nenhuma registrada"
+CARDS_EMPTY_NO_MEMBERS = "Nenhuma estratégia no portfólio. Adicione uma na barra acima."
 
 # Why a card has no numbers (MemberState.OK shows numbers, so it has no text)
 MEMBER_STATE = {
