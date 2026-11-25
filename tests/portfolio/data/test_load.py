@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
+import duckdb
 import pytest
 
 from core import db_manager
@@ -64,10 +65,10 @@ def test_failed_continuation_marks_only_that_member(live_env, monkeypatch):
     _stub_member(live_env, "bad", 2)
     real = load_mod.continuation_trades
 
-    def flaky(con, plan, symbol, cut, today=None):
+    def flaky(data, plan, cut, today=None):
         if plan.details["wfa_id"] == 2:
             raise RuntimeError("boom")
-        return real(con, plan, symbol, cut)
+        return real(data, plan, cut)
 
     monkeypatch.setattr(load_mod, "continuation_trades", flaky)
     by_name = {m.name: m for m in load(live_env).members}
@@ -109,9 +110,9 @@ def test_each_member_continuation_gets_its_own_cut(live_env, monkeypatch):
     real = load_mod.continuation_trades
     cuts = {}
 
-    def spy(con, plan, symbol, cut, today=None):
+    def spy(data, plan, cut, today=None):
         cuts[plan.details["wfa_id"]] = cut
-        return real(con, plan, symbol, cut)
+        return real(data, plan, cut)
 
     monkeypatch.setattr(load_mod, "continuation_trades", spy)
     load(live_env)
@@ -179,3 +180,78 @@ def test_next_morning_with_no_new_bar_counts_yesterdays_open_trade(live_env):
     ended = load(live_env, today=date(2026, 1, 8))
     assert running.last_bar_ts == ended.last_bar_ts
     assert len(ended.members[0].live) == len(running.members[0].live) + 1
+
+
+def _count_bar_reads(monkeypatch) -> list[str]:
+    reads = []
+    real = continuation.prepare_bars
+
+    def spy(con, symbol, *args, **kwargs):
+        reads.append(symbol)
+        return real(con, symbol, *args, **kwargs)
+
+    monkeypatch.setattr(continuation, "prepare_bars", spy)
+    return reads
+
+
+def test_bars_are_read_once_per_symbol(live_env, monkeypatch):
+    _stub_member(live_env, "a", 1)
+    _stub_member(live_env, "b", 2)
+    reads = _count_bar_reads(monkeypatch)
+    data = load(live_env)
+    assert reads == ["WIN$N"]
+    assert all(m.live_status == LiveStatus.OK and m.live for m in data.members)
+
+
+def test_cache_hit_for_every_member_skips_reading_bars(live_env, monkeypatch):
+    _stub_member(live_env, "a", 1)
+    _stub_member(live_env, "b", 2)
+    first = load(live_env)
+    reads = _count_bar_reads(monkeypatch)
+    second = load(live_env)
+    assert reads == []
+    assert [m.live for m in second.members] == [m.live for m in first.members]
+
+
+def test_no_connection_is_open_while_the_engine_runs(live_env, monkeypatch):
+    # the capture is a separate process writing to this database: a reader held open during
+    # the slow engine run could block it mid-session
+    _stub_member(live_env, "a", 1)
+    opened = []
+    real_connect = db_manager.connect
+
+    def tracking(*args, **kwargs):
+        con = real_connect(*args, **kwargs)
+        opened.append(con)
+        return con
+
+    def still_open(con) -> bool:
+        try:
+            con.execute("SELECT 1")
+        except duckdb.ConnectionException:
+            return False
+        return True
+
+    runs = []
+    real_run = continuation.run_strategy
+
+    def run_spy(*args, **kwargs):
+        runs.append([con for con in opened if still_open(con)])
+        return real_run(*args, **kwargs)
+
+    monkeypatch.setattr(db_manager, "connect", tracking)
+    monkeypatch.setattr(continuation, "run_strategy", run_spy)
+    load(live_env)
+    assert opened and runs == [[]]
+
+def test_failed_bar_read_marks_that_symbols_members_failed(live_env, monkeypatch):
+    _stub_member(live_env, "a", 1)
+
+    def broken(*_args, **_kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(continuation, "prepare_bars", broken)
+    (member,) = load(live_env).members
+    assert member.live_status == LiveStatus.FAILED and member.live == ()
+    assert member.warnings == (Notice(NoticeCode.CONTINUATION_FAILED, "a"),)
+    assert len(cache.CACHE) == 0

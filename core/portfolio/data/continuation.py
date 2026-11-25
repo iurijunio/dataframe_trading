@@ -4,7 +4,8 @@ Built exactly like the daily paper x backtest check (`core/papel_backtest.py`): 
 profile assembly (`papel.perfil_do_plano`, never `ExecutionProfile.from_config`), same
 engine over the database's full history, so the number matches what paper would have
 produced. Always 1 contract, and no circuit breaker: paper's calculation applies none.
-Read-only: the caller passes a read connection.
+The database is read once per symbol (`read_symbol`, inside the caller's read connection);
+the engine runs on that copy after the connection is closed (`continuation_trades`).
 """
 
 from __future__ import annotations
@@ -26,19 +27,34 @@ from .members import ActivePlan
 load_strategy = registry.carregar
 
 
-def continuation_trades(con, plan: ActivePlan, symbol: str, cut: datetime,
+@dataclass(frozen=True)
+class SymbolData:
+    """One symbol's full bar history and instrument, read once per load and shared by its members."""
+
+    bars: dict[str, np.ndarray]  # prepare_bars format
+    instrument: dict  # db_manager.load_instrument_yaml
+
+
+def read_symbol(con, symbol: str, instrument: dict | None = None) -> SymbolData:
+    """Everything the engine needs from the database for `symbol`; `instrument` when already read."""
+    if instrument is None:
+        instrument = db_manager.load_instrument_yaml(symbol)
+    return SymbolData(prepare_bars(con, symbol), instrument)
+
+
+def continuation_trades(data: SymbolData, plan: ActivePlan, cut: datetime,
                         today: date | None = None) -> tuple[Trade, ...]:
     """Closed trades entered after `cut`; a trade still open at the last bar is not counted.
 
-    `today` (default `date.today()`) says whether the last bar's session can still be running.
+    Runs on `data` only, never the database. `today` (default `date.today()`) says whether the
+    last bar's session can still be running.
     """
     if cut.tzinfo is not None:
         raise ValueError("cut must be a naive datetime (bars are naive, on the session clock)")
     strategy_params, profile = papel.perfil_do_plano({**plan.details, "contratos": 1})
-    bars = prepare_bars(con, symbol)
+    bars, instrument = data.bars, data.instrument
     if not len(bars["ts"]):
         return ()
-    instrument = db_manager.load_instrument_yaml(symbol)
     session = SessionEnd.of(profile, instrument, bars["ts"][-1], today or date.today())
     res = run_strategy(bars, load_strategy(plan.strategy), strategy_params, profile, instrument,
                        vela_aberta=session.open_candle(profile.timeframe))
@@ -84,11 +100,10 @@ class SessionEnd:
         return (minute // step) * step + step - 1 > minute
 
 
-def session_running(plan: ActivePlan, symbol: str, last_bar: datetime, today: date) -> bool:
+def session_running(plan: ActivePlan, instrument: dict, last_bar: datetime, today: date) -> bool:
     """Whether `last_bar`'s session is still running for this plan: the same test the run applies
     (`SessionEnd.running`), for callers that must know it before running (the cache key)."""
     _, profile = papel.perfil_do_plano({**plan.details, "contratos": 1})
-    instrument = db_manager.load_instrument_yaml(symbol)
     return SessionEnd.of(profile, instrument, last_bar, today).running()
 
 

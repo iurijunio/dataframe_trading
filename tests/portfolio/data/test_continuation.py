@@ -39,8 +39,8 @@ def stub_cme(banco, monkeypatch):
 
 def _run(plan, cut, today=LAST_DAY):
     with db_manager.connect(read_only=True) as con:
-        return continuation.continuation_trades(con, ActivePlan.from_details(plan), plan["symbol"], cut,
-                                                today=today)
+        data = continuation.read_symbol(con, plan["symbol"])
+    return continuation.continuation_trades(data, ActivePlan.from_details(plan), cut, today=today)
 
 
 def _raw_run(plan):
