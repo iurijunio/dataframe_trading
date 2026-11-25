@@ -169,3 +169,13 @@ def test_todays_bars_on_the_cut_day_are_not_a_live_session(live_env):
     _stub_member(live_env, "a", 1, history=history)
     factory.seed_bars("WIN$N", T(2026, 1, 8), 1, trading_days=False)
     assert load(live_env, with_live=False, today=date(2026, 1, 8)).live_sessions_by_day == ()
+
+
+def test_next_morning_with_no_new_bar_counts_yesterdays_open_trade(live_env):
+    # 2026-01-07 16:59 is before the 17:30 close: on that day the last trade is still open and
+    # dropped. Next morning, same last bar, the session has ended: that close is real
+    _stub_member(live_env, "a", 1)
+    running = load(live_env, today=date(2026, 1, 7))
+    ended = load(live_env, today=date(2026, 1, 8))
+    assert running.last_bar_ts == ended.last_bar_ts
+    assert len(ended.members[0].live) == len(running.members[0].live) + 1

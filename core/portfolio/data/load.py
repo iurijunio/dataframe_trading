@@ -11,8 +11,8 @@ from core import portfolio as registry
 
 from ..analysis.contracts import LiveStatus, MemberInput, Notice, NoticeCode, PortfolioInput, Trade
 from ..analysis.periods import combined_cut, member_cut
-from .cache import CACHE, cache_key
-from .continuation import continuation_trades
+from .cache import CACHE, CacheKey, cache_key
+from .continuation import continuation_trades, session_running
 from .history import history_trades
 from .members import MemberSource, member_sources
 
@@ -116,16 +116,27 @@ def _member(con, source: MemberSource, history: tuple[Trade, ...],
 
 
 def _live(con, source: MemberSource, cut: datetime, clock: LoadClock) -> LiveResult:
-    last_bar = clock.last_bar.get(source.symbol)
-    key = cache_key(source.plan.plano_id, last_bar) if last_bar is not None else None
-    cached = CACHE.get(key) if key else None
-    if cached is not None:
-        return LiveResult(cached, LiveStatus.OK)
     try:
-        trades = continuation_trades(con, source.plan, source.symbol, cut, today=clock.today)
+        return _cached_or_run(con, source, cut, clock)
     except Exception:  # noqa: BLE001 - one broken strategy must not take the portfolio down
         log.exception("continuation failed for %s", source.name)
         return LiveResult((), LiveStatus.FAILED, (Notice(NoticeCode.CONTINUATION_FAILED, source.name),))
-    if key:
+
+
+def _cached_or_run(con, source: MemberSource, cut: datetime, clock: LoadClock) -> LiveResult:
+    key = _key(source, clock)
+    cached = CACHE.get(key) if key else None
+    if cached is not None:
+        return LiveResult(cached, LiveStatus.OK)
+    trades = continuation_trades(con, source.plan, source.symbol, cut, today=clock.today)
+    if key:  # only a successful run is cached: a failure is retried on the next load
         CACHE.put(key, trades)
     return LiveResult(trades, LiveStatus.OK)
+
+
+def _key(source: MemberSource, clock: LoadClock) -> CacheKey | None:
+    last_bar = clock.last_bar.get(source.symbol)
+    if last_bar is None:
+        return None
+    running = session_running(source.plan, source.symbol, last_bar, clock.today)
+    return cache_key(source.plan.plano_id, last_bar, running)

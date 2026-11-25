@@ -1,7 +1,9 @@
 """In-process cache of continuation trades.
 
-The key carries the engine version and the last bar's time: a new bar or a new engine
-gives a new key, so a stale run is never served. Only the newest key per plan is kept,
+The key carries the engine version, the last bar's time and whether that bar's session is
+still running: a new bar, a new engine or the session ending (next morning, same last bar,
+the trade the running session held open is now closed) gives a new key, so a stale run is
+never served. Only the newest key per plan is kept,
 so the cache stays bounded by the number of plans. Dash serves callbacks from several
 threads, so every access holds the lock.
 """
@@ -22,11 +24,12 @@ class CacheKey:
     plano_id: int
     engine_version: str
     last_bar_ts: datetime  # last bars_m1 row of the symbol: what the continuation reads
+    session_running: bool  # continuation.session_running: decides which last-bar exits are open
 
 
-def cache_key(plano_id: int, last_bar_ts: datetime) -> CacheKey:
+def cache_key(plano_id: int, last_bar_ts: datetime, session_running: bool) -> CacheKey:
     # misses a re-reconciliation of past bars and code/YAML edits until restart: accepted, a new bar renews it
-    return CacheKey(plano_id, engine.VERSAO, last_bar_ts)
+    return CacheKey(plano_id, engine.VERSAO, last_bar_ts, session_running)
 
 
 class ContinuationCache:

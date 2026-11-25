@@ -39,9 +39,7 @@ def continuation_trades(con, plan: ActivePlan, symbol: str, cut: datetime,
     if not len(bars["ts"]):
         return ()
     instrument = db_manager.load_instrument_yaml(symbol)
-    session = SessionEnd(last_bar_ts=bars["ts"][-1],
-                         closing=ativo.fechamento_no_motor(profile.fechamento, instrument),
-                         today=today or date.today())
+    session = SessionEnd.of(profile, instrument, bars["ts"][-1], today or date.today())
     res = run_strategy(bars, load_strategy(plan.strategy), strategy_params, profile, instrument,
                        vela_aberta=session.open_candle(profile.timeframe))
     if res.n_trades == 0:
@@ -58,6 +56,11 @@ class SessionEnd:
     last_bar_ts: np.datetime64
     closing: str
     today: date
+
+    @classmethod
+    def of(cls, profile, instrument: dict, last_bar_ts, today: date) -> SessionEnd:
+        return cls(last_bar_ts=np.datetime64(last_bar_ts, "ns"),
+                   closing=ativo.fechamento_no_motor(profile.fechamento, instrument), today=today)
 
     def running(self) -> bool:
         # a past day's session has ended (paper's FECHAMENTO_DIA_ENCERRADO): its last bar is a
@@ -79,6 +82,14 @@ class SessionEnd:
         last = to_datetime(self.last_bar_ts)
         minute = last.hour * 60 + last.minute
         return (minute // step) * step + step - 1 > minute
+
+
+def session_running(plan: ActivePlan, symbol: str, last_bar: datetime, today: date) -> bool:
+    """Whether `last_bar`'s session is still running for this plan: the same test the run applies
+    (`SessionEnd.running`), for callers that must know it before running (the cache key)."""
+    _, profile = papel.perfil_do_plano({**plan.details, "contratos": 1})
+    instrument = db_manager.load_instrument_yaml(symbol)
+    return SessionEnd.of(profile, instrument, last_bar, today).running()
 
 
 def still_open(res, session: SessionEnd) -> np.ndarray:
