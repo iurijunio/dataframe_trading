@@ -59,8 +59,12 @@ def portfolio_fields(portfolios: tuple[PortfolioChoice, ...], selected_id: int |
     return [field(texts.PORTFOLIO, picker, ids.PORTFOLIO_SELECT), plus, form]
 
 
+def capital_label(currency: str) -> str:
+    return texts.CAPITAL_FIELD.format(symbol=simbolo_moeda(currency))
+
+
 def capital_field(capital: float | None, currency: str) -> html.Div:
-    label = [texts.CAPITAL_FIELD.format(symbol=simbolo_moeda(currency)), dica(texts.CAPITAL_TIP)]
+    label = [html.Span(capital_label(currency), id=ids.CAPITAL_LABEL), dica(texts.CAPITAL_TIP)]
     box = dcc.Input(id=ids.CAPITAL_INPUT, type="text", inputMode="numeric", className="pv2-inp pv2-inp-num",
                     value="" if capital is None else num(capital), debounce=True)
     save = html.Button([icon("save", 15), texts.SAVE], id=ids.CAPITAL_SAVE, n_clicks=0, className="pv2-btn",

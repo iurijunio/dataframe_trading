@@ -4,6 +4,7 @@ from __future__ import annotations
 from dash import ALL, Input, Output, State, ctx, no_update
 
 from ..components import controls
+from ..portfolio import ids as portfolio_v2_ids
 
 from .menu import ENTRADAS_RESUMO, OCULTO, VISIVEL, VISIVEL_GRADE, _COMBOS, _combinacoes, _por_campo, menu_abas, pontinhos, resumos, rotulos_moeda
 from .base import CAMPOS_PERFIL
@@ -57,6 +58,7 @@ def register(app):
         Output("acao-backtest", "style"), Output("sec-mineracao", "style"),
         Output("sidebar", "style"), Output("mine-bloco-varredura", "style"),
         Output("mine-bloco-busca", "style"),
+        Output(portfolio_v2_ids.PANEL, "style"),
         Input("modo", "value"), Input("mine-subtela", "value"),
     )
     def modo(qual, subtela):
@@ -95,10 +97,12 @@ def register(app):
                 # Parâmetros, Execução) se enfileiravam na horizontal — só a
                 # primeira cabia, e o resto sumia no corte do overflow.
                 OCULTO if qual in ("wfa", "candidata", "estrategias", "portfolio",
-                            "aovivo")
+                            portfolio_v2_ids.MENU_VALUE, "aovivo")
                 else {"display": "block"},
                 v(mineracao and subtela not in ("backtest", "busca")),
-                v(mineracao and subtela == "busca"))
+                v(mineracao and subtela == "busca"),
+                # the v2 frame is a plain block; its inner .pv2-app is the flex box
+                {"display": "block"} if qual == portfolio_v2_ids.MENU_VALUE else OCULTO)
 
     # ---------------------------- menu: aba visível, pontinho e resumos
     # Único dono de `menu-aba`: trocar de estratégia ou de ativo (quem

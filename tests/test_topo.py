@@ -45,7 +45,7 @@ def test_ordem_das_abas():
     app = build()
     modo = _por_id(app, "modo")[0]
     assert [o["value"] for o in modo.options] == [
-        "mineracao", "wfa", "candidata", "estrategias", "portfolio", "aovivo"]
+        "mineracao", "wfa", "candidata", "estrategias", "portfolio", "portfolio2", "aovivo"]
 
 
 def test_sem_botao_de_sincronizar():

@@ -25,6 +25,14 @@ STRATEGY = "Estratégia"
 STRATEGY_OPTION_NO_PLAN = "{name} (sem plano ativo)"
 ADD_STRATEGY = "Adicionar estratégia"
 
+# ---- messages of the top bar actions (MoedaMista shows the exception's own text)
+NAME_REQUIRED = "Dê um nome ao portfólio."
+CAPITAL_SAVED = "Capital salvo."
+CAPITAL_INVALID = "Capital inválido: digite um valor positivo."
+REMOVE_BLOCKED = "Desligue o portfólio antes de remover uma estratégia."
+SAVE_FAILED = "Não deu para gravar agora. Tente de novo."
+LOAD_FAILED = "Não deu para ler o portfólio. Tente de novo."
+
 # ---- KPI strip (combined portfolio)
 KPIS_ARIA = "Portfólio combinado"
 KPI_LIVE = "no ar"

@@ -17,10 +17,13 @@ from ui.portfolio.icons import icon
 GRAPH_CONFIG = {"displayModeBar": False, "responsive": True}
 
 
+def unit_options(currency: str) -> list[dict]:
+    return [{"label": texts.UNIT_PCT, "value": "pct"}, {"label": simbolo_moeda(currency), "value": "money"}]
+
+
 def unit_switch(currency: str) -> html.Div:
-    options = [{"label": texts.UNIT_PCT, "value": "pct"},
-               {"label": simbolo_moeda(currency), "value": "money"}]
-    radios = dcc.RadioItems(id=ids.MODE, options=options, value="pct", inline=True, className="pv2-seg")
+    radios = dcc.RadioItems(id=ids.MODE, options=unit_options(currency), value="pct", inline=True,
+                            className="pv2-seg")
     return html.Div(radios, role="group", **{"aria-label": texts.UNIT_ARIA})
 
 

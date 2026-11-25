@@ -20,6 +20,8 @@ from dash import Dash, dcc, html
 
 from ui import data as D
 from ui import theme as T
+from ui.portfolio import ids as portfolio_v2_ids
+from ui.portfolio import layout as portfolio_v2_layout
 from ui.components import (analytics_charts, ao_vivo_panel, busca_panel,
                            candidata_panel, controls,
                            estrategias_panel, mining, portfolio_panel,
@@ -57,6 +59,7 @@ def topbar():
                                  {"label": "Candidata", "value": "candidata"},
                                  {"label": "Estratégias", "value": "estrategias"},
                                  {"label": "Portfólio", "value": "portfolio"},
+                                 {"label": "Portfólio (novo)", "value": "portfolio2"},
                                  {"label": "Ao vivo", "value": "aovivo"}],
                     ),
                 ],
@@ -227,6 +230,7 @@ def painel(inicio, fim):
             estrategias_panel.painel(),
 
             portfolio_panel.painel(),
+            portfolio_v2_layout.panel(),
             ao_vivo_panel.painel(),
         ],
         className="main",
@@ -324,6 +328,9 @@ def build() -> Dash:
             # qual portfolio esta aberto na tela de Portfólio - sobrevive
             # entre re-renders de Adicionar/Remover variante
             dcc.Store(id="store-portfolio-aberto"),
+            # Portfolio v2: strategies switched off per portfolio, and the portfolio on screen
+            dcc.Store(id=portfolio_v2_ids.STORE_EXCLUDED, data={}),
+            dcc.Store(id=portfolio_v2_ids.STORE_OPEN, data=None),
             # so pulsa enquanto a mineracao corre; ver callbacks.pulso
             dcc.Interval(id="tick", interval=800, disabled=True),
             # selo da captura no topo: 30 s bastam para "parada há N min"

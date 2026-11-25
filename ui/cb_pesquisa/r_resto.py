@@ -216,6 +216,9 @@ def register(app):
     from ui import callbacks_portfolio
     callbacks_portfolio.register(app)
 
+    from ui.portfolio import callbacks as portfolio_v2_callbacks
+    portfolio_v2_callbacks.register(app)
+
     from ui import callbacks_ao_vivo
     callbacks_ao_vivo.register(app)
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+MENU_VALUE = "portfolio2"  # value of the screen in the app menu (`modo`)
 PANEL = "pv2-panel"
 MESSAGE = "pv2-message"  # notices (continuation failed, mixed currency)
 
@@ -13,6 +14,7 @@ NEW_FORM = "pv2-new-form"
 NEW_NAME = "pv2-new-name"
 CREATE = "pv2-create"
 CAPITAL_INPUT = "pv2-capital"
+CAPITAL_LABEL = "pv2-capital-label"  # "Capital (R$)", follows the portfolio currency
 CAPITAL_SAVE = "pv2-capital-save"
 ADD_SELECT = "pv2-add-strategy"
 ADD_BUTTON = "pv2-add"
@@ -31,7 +33,6 @@ RANGE = "pv2-range"
 ZOOM_LABEL = "pv2-zoom-label"
 ZOOM_RESET = "pv2-zoom-reset"
 LEGEND = "pv2-legend"
-COMBINED_TOGGLE = "pv2-combined-toggle"
 
 # Stores
 STORE_EXCLUDED = "pv2-excluded"  # variant ids switched off in this analysis only
@@ -39,6 +40,9 @@ STORE_OPEN = "pv2-open"  # portfolio id on screen; its change starts the live (s
 STORE_HIDDEN = "pv2-hidden"  # chart line keys hidden by the legend eyes
 STORE_HIGHLIGHT = "pv2-highlight"  # variant id of the card picked, or None
 STORE_REMOVING = "pv2-removing"  # variant id waiting for the remove confirmation
+STORE_CHANGED = "pv2-changed"  # members or capital changed: reload the portfolio
+STORE_LIVE = "pv2-live"  # the live (second) load finished: render again with it
+STORE_RANGE = "pv2-period"  # chart period picked by the pills: {"key", "rev"}
 
 # Pattern-matching id types (one component per strategy)
 INCLUDE_TYPE = "pv2-include"
