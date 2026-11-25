@@ -13,6 +13,7 @@ the user does that on the screen or in MT5.
 - A trader, not a programmer. Chat with them in plain Portuguese; explain a new term with an example from their data.
 - Prefers to **see it working on screen**: show results with a screenshot.
 - They give the final approval. Do not commit, merge or push unless they ask.
+- No narration between tool calls: only results, blockers or questions.
 
 ## Language
 
@@ -60,7 +61,7 @@ identify the minimal tests and read local `AGENTS.md` files; expand only by depe
 
 ## Task size
 
-Classify before starting and use the **smallest** flow that fits:
+Use the **smallest** flow that fits:
 
 - **Micro** (text, CSS, rename, a "where is it" question): do it directly, no
   plan or subagent.
@@ -144,7 +145,7 @@ exception; documentation requires validating the instructions, not the productio
 
 Read the applicable rules before editing, including in subagents. Do not assume
 automatic loading: follow the specific routing of the client in use.
-Existing project references:
+
 
 | The task touches… | Rule |
 |---|---|
