@@ -3,6 +3,7 @@ paths:
   - "core/portfolio/**"
   - "ui/callbacks_portfolio.py"
   - "ui/components/portfolio_panel.py"
+  - "ui/portfolio/**"
 ---
 # Portfolio
 
