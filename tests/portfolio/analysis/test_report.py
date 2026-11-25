@@ -21,9 +21,9 @@ def trade(hours, net):
     return Trade(entry_ts=start, exit_ts=start + timedelta(hours=1), net=net, cost=0.0)
 
 
-def member(vid, history=(), live=(), capital=1000.0, plan=True, **kw):
+def member(vid, history=(), live=(), plan=True, **kw):
     return MemberInput(
-        variant_id=vid, name=f"m{vid}", timeframe="5m", capital=capital, has_active_plan=plan,
+        variant_id=vid, name=f"m{vid}", timeframe="5m", has_active_plan=plan,
         recorded_anyway=False, pending=(), history=tuple(history), live=tuple(live),
         live_status=LiveStatus.OK, **kw,
     )
@@ -41,31 +41,25 @@ def states(report):
 
 
 def test_report_member_states():
-    data = portfolio([
-        member(1, [trade(0, 1.0)]),
-        member(2, [trade(0, 1.0)], plan=False),
-        member(3, [trade(0, 1.0)], capital=None),
-        member(4, []),
-    ])
-    assert states(build_report(data)) == {
-        1: MemberState.OK, 2: MemberState.NO_PLAN, 3: MemberState.NO_CAPITAL, 4: MemberState.NO_TRADES,
-    }
+    data = portfolio([member(1, [trade(0, 1.0)]), member(2, [trade(0, 1.0)], plan=False), member(4, [])])
+    assert states(build_report(data)) == {1: MemberState.OK, 2: MemberState.NO_PLAN, 4: MemberState.NO_TRADES}
 
 
-@pytest.mark.parametrize("capital", [0.0, -100.0])
-def test_member_capital_not_positive_is_no_capital(capital):
-    data = portfolio([member(1, [trade(0, 1.0)]), member(2, [trade(0, 1.0)], capital=capital)])
-    report = build_report(data)
-    assert states(report)[2] == MemberState.NO_CAPITAL
-    assert report.members[1].curve is None
-    assert report.combined.total.trades == 1
+def test_members_use_the_portfolio_capital():
+    # only the portfolio capital counts: every line starts on it, % and drawdown % are over it
+    data = portfolio([member(1, [trade(0, 100.0), trade(2, -50.0)])], capital=1000.0)
+    m = build_report(data).members[0]
+    assert m.curve.money == (1000.0, 1100.0, 1050.0)
+    assert m.curve.pct == (0.0, 10.0, 5.0)
+    assert m.history.max_drawdown_pct_capital == pytest.approx(50.0 / 1100.0 * 100.0, rel=0.2)
+    assert build_report(data).combined.curve.money[0] == m.curve.money[0]
 
 
-@pytest.mark.parametrize("capital", [0.0, -100.0])
-def test_portfolio_capital_not_positive_gives_no_combined(capital):
+@pytest.mark.parametrize("capital", [None, 0.0, -100.0])
+def test_portfolio_capital_not_positive_gives_no_combined_and_no_member_curve(capital):
     report = build_report(portfolio([member(1, [trade(0, 10.0)])], capital=capital))
     assert report.combined is None
-    assert report.members[0].state == MemberState.OK
+    assert report.members[0].state == MemberState.NO_CAPITAL and report.members[0].curve is None
 
 
 def test_member_without_wfa_trades_is_no_trades_and_out_of_combined():
@@ -107,12 +101,6 @@ def test_all_excluded_gives_empty_combined_stats():
     assert c.total.trades == 0 and c.history.trades == 0 and c.live.trades == 0
     assert c.curve is None and c.cut is None and c.live_sessions == 0
     assert c.baseline_total.trades == 1
-
-
-def test_no_portfolio_capital_keeps_members_and_combined_none():
-    report = build_report(portfolio([member(1, [trade(0, 10.0)])], capital=None))
-    assert report.combined is None
-    assert len(report.members) == 1 and report.members[0].state == MemberState.OK
 
 
 def test_excluding_changes_total_and_keeps_baseline():

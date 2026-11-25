@@ -55,7 +55,7 @@ def test_load_with_live_fills_continuation(live_env):
     data = load(live_env)
     (member,) = data.members
     assert member.live_status == LiveStatus.OK and len(member.live) > 0
-    assert member.capital == 100_000.0
+    assert not hasattr(member, "capital")  # the plan capital never reaches the screen
     assert data.last_bar_ts == datetime(2026, 1, 7, 16, 59)
     assert data.live_sessions_by_day == (date(2026, 1, 5), date(2026, 1, 6), date(2026, 1, 7))
 

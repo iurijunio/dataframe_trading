@@ -232,7 +232,7 @@ def _member(source: MemberSource, history: tuple[Trade, ...], live: LiveResult |
         live = LiveResult((), LiveStatus.PENDING if pending else LiveStatus.OK)
     return MemberInput(
         variant_id=source.variant_id, name=source.name,
-        timeframe=plan.timeframe if plan else None, capital=plan.capital if plan else None,
+        timeframe=plan.timeframe if plan else None,
         has_active_plan=source.has_active_plan, recorded_anyway=source.recorded_anyway,
         pending=source.pending, history=history, live=live.trades, live_status=live.status,
         warnings=live.notices)

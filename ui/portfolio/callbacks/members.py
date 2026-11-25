@@ -105,7 +105,7 @@ def save_capital(portfolio_id: int, typed: str | None) -> Outcome:
     if capital is None:
         return Outcome(saved=False, message=texts.CAPITAL_INVALID)
     registry.definir_capital(portfolio_id, capital)
-    return Outcome(saved=True, message=texts.CAPITAL_SAVED)
+    return Outcome(saved=True)  # saved silently: the screen reloads with the new capital
 
 
 def apply(trigger, portfolio_id: int, form: dict) -> Outcome:

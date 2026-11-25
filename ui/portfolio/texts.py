@@ -28,7 +28,6 @@ ADD_STRATEGY = "Adicionar estratégia"
 
 # ---- messages of the top bar actions (MoedaMista shows MIXED_CURRENCY via mixed_currency)
 NAME_REQUIRED = "Digite um nome para criar o portfólio."
-CAPITAL_SAVED = "Capital salvo."
 CAPITAL_INVALID = "Capital inválido. Digite um valor maior que zero, ex.: 10.000,00."
 REMOVE_BLOCKED = "O portfólio está ligado. Desligue-o antes de remover uma estratégia."
 SAVE_FAILED = "Não foi possível salvar agora. Tente de novo em instantes."
@@ -77,7 +76,6 @@ SIMULATED = "simulado"
 LIVE_SESSIONS = "{count} pregões no ar"
 LIVE_SESSIONS_ONE = "1 pregão no ar"
 COMBINED_SUB = "Capital {money}"
-MEMBER_SUB = "{timeframe} · capital {money}"
 LIVE_SINCE = "No ar desde"
 HISTORY = "Histórico"
 LIVE = "No ar"
@@ -123,12 +121,13 @@ CARDS_EMPTY_NO_MEMBERS = "Nenhuma estratégia no portfólio. Adicione uma na bar
 # Why a card has no numbers (MemberState.OK shows numbers, so it has no text)
 MEMBER_STATE = {
     MemberState.NO_PLAN: "sem plano ativo",
-    MemberState.NO_CAPITAL: "plano sem capital",
+    MemberState.NO_CAPITAL: "sem capital do portfólio",
     MemberState.NO_TRADES: "sem trades no walk-forward",
 }
 MEMBER_STATE_TIPS = {
     MemberState.NO_PLAN: TIP_PLAN,
-    MemberState.NO_CAPITAL: "O plano ativo não tem capital: sem ele não há curva nem drawdown em %.",
+    MemberState.NO_CAPITAL: "O portfólio não tem capital: sem ele não há curva nem drawdown em %. "
+                            "Defina o capital na barra acima.",
     MemberState.NO_TRADES: "O walk-forward do plano ativo não tem trades: não há corte nem curva.",
 }
 # Live (continuation) state on a card; OK shows the live numbers, so it has no text
@@ -171,6 +170,7 @@ KEY_LIVE = "no ar"
 KEY_BAND = "período no ar"
 CHART_LIVE_MARK = " NO AR"
 CHART_EMPTY_NO_MEMBERS = "Adicione uma estratégia ao portfólio para ver a curva."
+CHART_EMPTY_NO_CAPITAL = "Defina o capital do portfólio na barra acima para ver as curvas."
 CHART_EMPTY_NO_TRADES = "Nenhuma estratégia com plano ativo e trades no walk-forward."
 CHART_EMPTY_NONE_INCLUDED = NONE_INCLUDED
 CHART_EMPTY_ALL_HIDDEN = "Todas as linhas estão ocultas. Ligue uma na legenda."

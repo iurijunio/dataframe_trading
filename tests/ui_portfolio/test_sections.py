@@ -28,7 +28,7 @@ def trade(hours, net):
 
 def member(vid, **changes):
     base = dict(
-        variant_id=vid, name=f"m{vid}", timeframe="M5", capital=1000.0, has_active_plan=True,
+        variant_id=vid, name=f"m{vid}", timeframe="M5", has_active_plan=True,
         recorded_anyway=False, pending=(), history=(trade(0, 10.0), trade(2, -5.0), trade(3, 8.0)),
         live=(trade(6, 20.0), trade(8, -3.0)), live_status=LiveStatus.OK,
     )
@@ -121,9 +121,16 @@ def test_cards_render_states():
     assert texts.LIVE_STATUS[LiveStatus.FAILED] not in text_of(ok)
 
 
-def test_no_capital_card_has_its_state_text():
-    report = build_report(portfolio([member(1, capital=None)]))
-    assert "plano sem capital" in text_of(card_of(cards.render(report), 1))
+def test_no_portfolio_capital_card_has_its_state_text():
+    data = portfolio([member(1)])
+    report = build_report(PortfolioInput(**{**data.__dict__, "capital": None}))
+    assert texts.MEMBER_STATE[MemberState.NO_CAPITAL] in text_of(card_of(cards.render(report), 1))
+
+
+def test_card_shows_timeframe_and_live_since_but_no_capital():
+    text = text_of(card_of(cards.render(build_report(portfolio([member(1)]))), 1))
+    assert "M5" in text and texts.LIVE_SINCE in text
+    assert "capital" not in text.lower() and "R$" not in text.split(texts.LIVE_SINCE)[0]
 
 
 def test_kpis_show_variation_only_when_excluded():

@@ -17,7 +17,7 @@ from core.portfolio.analysis.report import MemberReport
 from ui.portfolio import ids, texts
 from ui.portfolio.palette import OFF_COLOR
 from ui.portfolio.sections import card_parts
-from ui.portfolio.sections.metric_format import MISSING, day, money
+from ui.portfolio.sections.metric_format import MISSING, day
 from ui.portfolio.sections.spark import SparkLook, TimeSpan, spark_image, spark_src
 
 
@@ -46,8 +46,9 @@ def card_classes(m: MemberReport, picked: bool) -> str:
     return "pv2-scard" + (" pv2-sel" if picked else "") + (" pv2-excl" if m.excluded else "")
 
 
-def sub_line(m: MemberReport, currency: str) -> html.Div:
-    who = texts.MEMBER_SUB.format(timeframe=m.timeframe or MISSING, money=money(m.capital, currency))
+def sub_line(m: MemberReport) -> html.Div:
+    """Timeframe and "No ar desde": the plan capital is not shown, only the portfolio's counts."""
+    who = m.timeframe or MISSING
     since = html.Span([texts.LIVE_SINCE + " ", html.Span(day(m.cut), className="pv2-n")],
                       className="pv2-muted")
     return html.Div([html.Span(who, className="pv2-muted"), since], className="pv2-scard-sub")
@@ -89,7 +90,7 @@ def ok_card(m: MemberReport, color: str, ctx: CardContext) -> html.Article:
     foot = html.Div([*card_parts.plan_tags(m.recorded_anyway, m.pending), html.Span(className="pv2-spacer"),
                      card_parts.remove_button(m.variant_id, m.name)], className="pv2-scard-f")
     body = [
-        head, sub_line(m, ctx.currency),
+        head, sub_line(m),
         chip_area(m, ctx.warnings), *sparks(m, color, ctx.span),
         card_parts.mini_table((m.history, m.live), m.variation, ctx.currency), foot,
     ]
@@ -102,7 +103,7 @@ def off_card(m: MemberReport, ctx: CardContext) -> html.Article:
     head = html.Div([html.B(m.name), state], className="pv2-scard-h")
     foot = html.Div([html.Span(className="pv2-spacer"), card_parts.remove_button(m.variant_id, m.name)],
                     className="pv2-scard-f")
-    return article([head, sub_line(m, ctx.currency), foot], "pv2-scard pv2-off", OFF_COLOR, m.variant_id)
+    return article([head, sub_line(m), foot], "pv2-scard pv2-off", OFF_COLOR, m.variant_id)
 
 
 def member_card(m: MemberReport, color: str, ctx: CardContext) -> html.Article:

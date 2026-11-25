@@ -82,8 +82,12 @@ Screen (owner picked **3c**, from three models: one-page dashboard, tabs, per-st
 - Combined portfolio: the cut is the **earliest** member cut (when the first strategy went live).
   The combined "no ar" period therefore mixes live strategies with ones still in history; the per-
   strategy ticks on the chart show who went live when.
-- A member with no active plan, no capital in the plan or no WFA trades is listed (card in its
-  "sem plano ativo" state) but contributes nothing; the screen shows the existing warnings.
+- A member with no active plan or no WFA trades is listed (card in its "sem plano ativo" /
+  "sem trades no walk-forward" state) but contributes nothing; the screen shows the existing warnings.
+- **Only the portfolio capital counts** (owner, 2026-11-25). The plan capital of each strategy is
+  never used by this screen: every strategy's curve, % and drawdown % are on the portfolio capital,
+  like the combined. A plan with no capital does not block a member. With no portfolio capital set,
+  no line, card number or KPI is drawn (cards say "sem capital do portfólio").
 
 ### 5.2 Continuation run
 - Profile and parameters from `papel.perfil_do_plano(plan)` — never `ExecutionProfile.from_config`.
@@ -111,7 +115,8 @@ Screen (owner picked **3c**, from three models: one-page dashboard, tabs, per-st
 - **KPI strip** (combined, all included members): lucro líquido, max drawdown, profit factor,
   sharpe, win rate, trades — total value plus a "no ar" line. Same ruler as everywhere:
   `core/metrics.resumo` on the interleaved combined trades from the portfolio capital.
-- **Cards** (combined first, then each strategy): name, timeframe, plan capital, "No ar desde",
+- **Cards** (combined first, then each strategy): name, timeframe, "No ar desde" (no capital on
+  strategy cards; the combined card shows the portfolio capital),
   sparkline with the cut, and histórico × no ar for lucro por trade, profit factor,
   win rate, plus a variation column. The combined card also shows "pregões no ar".
 - **Variation rule:** only for per-trade or ratio metrics (lucro por trade, profit factor, win rate,
@@ -130,8 +135,9 @@ Screen (owner picked **3c**, from three models: one-page dashboard, tabs, per-st
 - History faded, "no ar" in full color, a marker on each strategy's cut; light yellow band,
   dashed vertical line and "NO AR" label from the combined cut — same language as the WFA holdout
   (`ui/components/wfa_panel.py::curva`).
-- Toggle **% | R$**: % = return over each one's own capital (strategy: plan capital; combined:
-  portfolio capital), so every line starts at 0 %. Default %.
+- Toggle **% | R$**: both over the portfolio capital, for every line. % starts every line at 0 %;
+  R$ starts every line at the portfolio capital (the dotted base line), so a strategy and the
+  combined read on the same scale. Default %.
 - Legend chips with an eye to hide each line (combined included); single line, horizontal scroll.
 - Zoom: drag on x, range slider below, shortcuts Tudo / 2 anos / 1 ano / No ar, reset; the visible
   period text stays on one line at the right of the header.
@@ -157,7 +163,7 @@ core/portfolio/
     performance.py       histórico × no ar metrics; variation rule
     report.py            PortfolioInput (+ excluded ids) → PortfolioReport (report dataclasses live here)
   data/                  the only layer that reads the database
-    members.py           members + active plan + capital + WFA id (uses the registry)
+    members.py           members + active plan + WFA id (uses the registry)
     history.py           wfa_trades of the active plan
     continuation.py      plan run after the cut (§5.2)
     cache.py             continuation cache (§5.2)

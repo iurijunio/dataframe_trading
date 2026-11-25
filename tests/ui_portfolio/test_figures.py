@@ -15,7 +15,7 @@ def trade(hours, net):
 
 def member(vid, history, live=()):
     return MemberInput(
-        variant_id=vid, name=f"m{vid}", timeframe="5m", capital=1000.0, has_active_plan=True,
+        variant_id=vid, name=f"m{vid}", timeframe="5m", has_active_plan=True,
         recorded_anyway=False, pending=(), history=tuple(history), live=tuple(live),
         live_status=LiveStatus.OK,
     )
@@ -62,11 +62,11 @@ def test_pct_mode_all_lines_start_at_zero():
     assert all(y == 0.0 for _, y in firsts.values())
 
 
-def test_money_mode_starts_at_capital():
+def test_money_mode_starts_every_line_at_the_portfolio_capital():
     fig = equity_figure(two_members_with_live(), "money")
     firsts = first_points_by_line(fig)
-    assert firsts["1"][1] == 1000.0
-    assert firsts[COMBINED_KEY][1] == 5000.0
+    assert set(firsts) == {"1", "2", COMBINED_KEY}
+    assert all(y == 5000.0 for _, y in firsts.values())
 
 
 def test_every_line_drawn_and_member_cuts_named_by_line():
@@ -141,8 +141,8 @@ def test_excluded_member_drawn_as_one_dashed_line():
     assert line.meta["part"] == "excluded" and line.line.dash == "dot"
 
 
-def test_no_combined_still_draws_members():
+def test_no_portfolio_capital_draws_no_line_and_says_why():
     report = build_report(portfolio([member(1, [trade(0, 1.0)], [trade(4, 2.0)])], capital=None))
     fig = equity_figure(report, "pct")
-    assert traces_of(fig, "1") and traces_of(fig, COMBINED_KEY) == []
-    assert vrects(fig) == []
+    assert list(fig.data) == [] and vrects(fig) == []
+    assert fig.layout.annotations[0].text == texts.CHART_EMPTY_NO_CAPITAL

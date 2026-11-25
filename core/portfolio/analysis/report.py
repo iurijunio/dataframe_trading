@@ -31,7 +31,6 @@ class MemberReport:
     variant_id: int
     name: str
     timeframe: str | None
-    capital: float | None
     state: MemberState
     excluded: bool
     cut: datetime | None
@@ -73,19 +72,21 @@ def has_capital(capital: float | None) -> bool:
     return capital is not None and capital > 0
 
 
-def member_state(m: MemberInput) -> MemberState:
-    """Why a member can (or cannot) be analysed."""
+def member_state(m: MemberInput, capital: float | None) -> MemberState:
+    """Why a member can (or cannot) be analysed; `capital` is the portfolio's (the plan's never counts)."""
     if not m.has_active_plan:
         return MemberState.NO_PLAN
-    if not has_capital(m.capital):
-        return MemberState.NO_CAPITAL
-    return MemberState.OK if m.history else MemberState.NO_TRADES
+    if not m.history:
+        return MemberState.NO_TRADES
+    return MemberState.OK if has_capital(capital) else MemberState.NO_CAPITAL
 
 
-def build_member(m: MemberInput, excluded: bool) -> MemberReport:
-    state = member_state(m)
+def build_member(m: MemberInput, excluded: bool, capital: float | None) -> MemberReport:
+    """One member on the portfolio capital: its curve starts on it, % and drawdown % are over it,
+    like the combined line, so every line in R$ shares one base."""
+    state = member_state(m, capital)
     base = dict(
-        variant_id=m.variant_id, name=m.name, timeframe=m.timeframe, capital=m.capital, state=state,
+        variant_id=m.variant_id, name=m.name, timeframe=m.timeframe, state=state,
         excluded=excluded, live_status=m.live_status, recorded_anyway=m.recorded_anyway, pending=m.pending,
     )
     if state != MemberState.OK:
@@ -93,10 +94,10 @@ def build_member(m: MemberInput, excluded: bool) -> MemberReport:
             **base, cut=None, history=EMPTY, live=EMPTY, variation=EMPTY_VARIATION, curve=None
         )
     cut = member_cut(m.history)
-    hist, live = period_stats(m.history, m.capital), period_stats(m.live, m.capital)
+    hist, live = period_stats(m.history, capital), period_stats(m.live, capital)
     return MemberReport(
         **base, cut=cut, history=hist, live=live, variation=variation(hist, live),
-        curve=curve(m.history + m.live, m.capital, cut),
+        curve=curve(m.history + m.live, capital, cut),
     )
 
 
@@ -131,7 +132,7 @@ def all_ok_trades(data: PortfolioInput, reports: tuple[MemberReport, ...]) -> tu
 def build_report(data: PortfolioInput, excluded: frozenset[int] = frozenset()) -> PortfolioReport:
     # the browser store can outlive a member (switched off, then removed): only members count
     excluded = frozenset(excluded) & {m.variant_id for m in data.members}
-    members = tuple(build_member(m, m.variant_id in excluded) for m in data.members)
+    members = tuple(build_member(m, m.variant_id in excluded, data.capital) for m in data.members)
     combined = None  # None when the portfolio capital is not set or not positive
     if has_capital(data.capital):
         baseline = None

@@ -61,7 +61,6 @@ class MemberInput:
     variant_id: int
     name: str
     timeframe: str | None
-    capital: float | None  # plan capital
     has_active_plan: bool
     recorded_anyway: bool  # "gravado mesmo assim" mark
     pending: tuple[Pending, ...]  # open items attached to that mark

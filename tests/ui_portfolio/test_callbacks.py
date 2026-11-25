@@ -182,7 +182,7 @@ def test_save_capital_reads_pt_br_and_invalidates(fns, two_members, monkeypatch)
     form = dict(portfolio_id=pid, add=None, capital="R$ 25.000,50", removing=None, excluded={})
     fire(monkeypatch, members, ids.CAPITAL_SAVE, 1)
     _changed, message, _picked, _excluded = fns["change_members"]((0, None, 1), form)
-    assert message == texts.CAPITAL_SAVED and report_cache.CACHE.get(pid) is None
+    assert message == [] and report_cache.CACHE.get(pid) is None  # saved silently
     row = next(r for r in registry.listar() if r["portfolio_id"] == pid)
     assert row["capital"] == 25_000.5
     open_it(fns, monkeypatch, pid)

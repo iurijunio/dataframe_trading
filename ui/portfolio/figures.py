@@ -19,7 +19,7 @@ from plotly import graph_objects
 
 from core.portfolio.analysis.contracts import MemberState
 from core.portfolio.analysis.curves import Curve
-from core.portfolio.analysis.report import MemberReport, PortfolioReport
+from core.portfolio.analysis.report import MemberReport, PortfolioReport, has_capital
 from ui import theme
 from ui.components.analytics_charts import BASE, EIXO
 from ui.components.cartao import simbolo_moeda
@@ -207,6 +207,8 @@ def empty_message(report: PortfolioReport) -> str | None:
     """Why there is nothing to draw, before looking at what the legend hides."""
     if not report.members:
         return texts.CHART_EMPTY_NO_MEMBERS
+    if not has_capital(report.capital):  # every line is drawn on the portfolio capital
+        return texts.CHART_EMPTY_NO_CAPITAL
     ready = [m for m in report.members if drawable(m)]
     if not ready:
         return texts.CHART_EMPTY_NO_TRADES
