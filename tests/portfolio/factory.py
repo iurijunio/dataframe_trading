@@ -39,18 +39,19 @@ def seed_active_plan(variant_id: int, wfa_id: int, symbol: str = "WIN$N",
         expectativa={}, reotimizacao={}, definicoes={}, regua={})
 
 
-def seed_trades(wfa_id: int, trades: list[tuple[datetime, datetime, float, int]]) -> None:
-    """trades: (entry_ts, exit_ts, liquido, contratos); stored in the given order."""
+def seed_trades(wfa_id: int, trades: list[tuple]) -> None:
+    """trades: (entry_ts, exit_ts, liquido, contratos[, custo]); stored in the given order."""
     with db.connect_write() as con:
-        for n, (entry, exit_, liquido, contracts) in enumerate(trades):
+        for n, (entry, exit_, liquido, contracts, *rest) in enumerate(trades):
+            cost = rest[0] if rest else None
             con.execute(
                 "INSERT INTO wfa_trades (wfa_id, n, entry_ts, exit_ts, "
-                "liquido, mae, contratos) VALUES (?,?,?,?,?,?,?)",
-                [wfa_id, n, entry, exit_, liquido, 100, contracts])
+                "liquido, custo, mae, contratos) VALUES (?,?,?,?,?,?,?,?)",
+                [wfa_id, n, entry, exit_, liquido, cost, 100, contracts])
 
 
 def seed_member(portfolio_id: int, name: str, wfa_id: int,
-                trades: list[tuple[datetime, datetime, float, int]]) -> int:
+                trades: list[tuple]) -> int:
     """A variant with an active plan and WFA trades, added to the portfolio."""
     variant_id = variantes.criar(name, "rompimento_canal")
     seed_active_plan(variant_id, wfa_id)
