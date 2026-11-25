@@ -60,6 +60,19 @@ def _change_pct(hist: float | None, live: float | None) -> float | None:
     return (live - hist) / abs(hist) * 100.0
 
 
-def variation(history: PeriodStats, live: PeriodStats) -> dict[str, float | None]:
+@dataclass(frozen=True)
+class Variation:
+    """Percent change live vs history; None where it is not meaningful."""
+
+    profit_per_trade: float | None
+    profit_factor: float | None
+    win_rate: float | None
+    sharpe: float | None
+
+
+EMPTY_VARIATION = Variation(None, None, None, None)
+
+
+def variation(history: PeriodStats, live: PeriodStats) -> Variation:
     """Percent change live vs history, only for the ratio metrics."""
-    return {k: _change_pct(getattr(history, k), getattr(live, k)) for k in VARIATION_KEYS}
+    return Variation(**{k: _change_pct(getattr(history, k), getattr(live, k)) for k in VARIATION_KEYS})

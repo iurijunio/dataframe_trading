@@ -4,6 +4,44 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime
+from enum import StrEnum
+
+
+class MemberState(StrEnum):
+    """Why a member can (or cannot) be analysed."""
+
+    OK = "ok"
+    NO_PLAN = "no_plan"
+    NO_CAPITAL = "no_capital"
+    NO_TRADES = "no_trades"
+
+
+class LiveStatus(StrEnum):
+    """State of a member's continuation run."""
+
+    OK = "ok"
+    PENDING = "pending"  # not run yet (history-only load)
+    FAILED = "failed"
+
+
+class NoticeCode(StrEnum):
+    """Something the screen must tell the user; the text lives in the screen's texts module."""
+
+    CONTINUATION_FAILED = "continuation_failed"
+
+
+@dataclass(frozen=True)
+class Notice:
+    code: NoticeCode
+    member: str | None  # member name, None for a portfolio-wide notice
+
+
+@dataclass(frozen=True)
+class Pending:
+    """One open item of a plan recorded "mesmo assim": the gate's name and why it is open."""
+
+    name: str
+    reason: str
 
 
 @dataclass(frozen=True)
@@ -26,11 +64,11 @@ class MemberInput:
     capital: float | None  # plan capital
     has_active_plan: bool
     recorded_anyway: bool  # "gravado mesmo assim" mark
-    pending: tuple  # pendencias attached to that mark
+    pending: tuple[Pending, ...]  # open items attached to that mark
     history: tuple[Trade, ...]
     live: tuple[Trade, ...]
-    live_status: str  # "ok" | "pending" | "failed"
-    warnings: tuple[str, ...] = ()
+    live_status: LiveStatus
+    warnings: tuple[Notice, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -44,4 +82,4 @@ class PortfolioInput:
     members: tuple[MemberInput, ...]
     last_bar_ts: datetime | None
     live_sessions_by_day: tuple[date, ...]  # trading days after the earliest cut
-    warnings: tuple[str, ...] = ()
+    warnings: tuple[Notice, ...] = ()

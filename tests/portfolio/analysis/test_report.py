@@ -1,6 +1,16 @@
 from datetime import date, datetime, timedelta
 
-from core.portfolio.analysis.contracts import MemberInput, PortfolioInput, Trade
+import pytest
+
+from core.portfolio.analysis.contracts import (
+    LiveStatus,
+    MemberInput,
+    MemberState,
+    Notice,
+    NoticeCode,
+    PortfolioInput,
+    Trade,
+)
 from core.portfolio.analysis.report import build_report
 
 T0 = datetime(2024, 1, 2, 10, 0)
@@ -15,7 +25,7 @@ def member(vid, history=(), live=(), capital=1000.0, plan=True, **kw):
     return MemberInput(
         variant_id=vid, name=f"m{vid}", timeframe="5m", capital=capital, has_active_plan=plan,
         recorded_anyway=False, pending=(), history=tuple(history), live=tuple(live),
-        live_status="ok", **kw,
+        live_status=LiveStatus.OK, **kw,
     )
 
 
@@ -37,13 +47,31 @@ def test_report_member_states():
         member(3, [trade(0, 1.0)], capital=None),
         member(4, []),
     ])
-    assert states(build_report(data)) == {1: "ok", 2: "no_plan", 3: "no_capital", 4: "no_trades"}
+    assert states(build_report(data)) == {
+        1: MemberState.OK, 2: MemberState.NO_PLAN, 3: MemberState.NO_CAPITAL, 4: MemberState.NO_TRADES,
+    }
+
+
+@pytest.mark.parametrize("capital", [0.0, -100.0])
+def test_member_capital_not_positive_is_no_capital(capital):
+    data = portfolio([member(1, [trade(0, 1.0)]), member(2, [trade(0, 1.0)], capital=capital)])
+    report = build_report(data)
+    assert states(report)[2] == MemberState.NO_CAPITAL
+    assert report.members[1].curve is None
+    assert report.combined.total.trades == 1
+
+
+@pytest.mark.parametrize("capital", [0.0, -100.0])
+def test_portfolio_capital_not_positive_gives_no_combined(capital):
+    report = build_report(portfolio([member(1, [trade(0, 10.0)])], capital=capital))
+    assert report.combined is None
+    assert report.members[0].state == MemberState.OK
 
 
 def test_member_without_wfa_trades_is_no_trades_and_out_of_combined():
     data = portfolio([member(1, [trade(0, 10.0)]), member(2, [], live=[trade(5, 99.0)])])
     report = build_report(data)
-    assert states(report)[2] == "no_trades"
+    assert states(report)[2] == MemberState.NO_TRADES
     assert report.members[1].curve is None
     assert report.combined.total.trades == 1
     assert report.combined.total.net_profit == 10.0
@@ -54,7 +82,7 @@ def test_member_history_live_and_variation():
     m = build_report(data).members[0]
     assert m.cut == T0 + timedelta(hours=3)
     assert m.history.trades == 2 and m.live.trades == 1
-    assert m.variation["profit_per_trade"] == -50.0
+    assert m.variation.profit_per_trade == -50.0
     assert m.curve.cut == m.cut and len(m.curve.ts) == 4
 
 
@@ -84,7 +112,7 @@ def test_all_excluded_gives_empty_combined_stats():
 def test_no_portfolio_capital_keeps_members_and_combined_none():
     report = build_report(portfolio([member(1, [trade(0, 10.0)])], capital=None))
     assert report.combined is None
-    assert len(report.members) == 1 and report.members[0].state == "ok"
+    assert len(report.members) == 1 and report.members[0].state == MemberState.OK
 
 
 def test_excluding_changes_total_and_keeps_baseline():
@@ -97,8 +125,10 @@ def test_excluding_changes_total_and_keeps_baseline():
 
 
 def test_warnings_pass_through():
-    data = portfolio([member(1, [trade(0, 1.0)], warnings=("w2",))], warnings=("w1",))
-    assert build_report(data).warnings == ("w1", "w2")
+    w1 = Notice(NoticeCode.CONTINUATION_FAILED, None)
+    w2 = Notice(NoticeCode.CONTINUATION_FAILED, "m1")
+    data = portfolio([member(1, [trade(0, 1.0)], warnings=(w2,))], warnings=(w1,))
+    assert build_report(data).warnings == (w1, w2)
 
 
 def test_excluding_non_ok_member_keeps_total_and_gives_baseline():
@@ -107,4 +137,4 @@ def test_excluding_non_ok_member_keeps_total_and_gives_baseline():
     report = build_report(data, frozenset({2}))
     assert report.combined.total == plain.total
     assert report.combined.baseline_total == plain.total
-    assert report.members[1].state == "no_plan" and report.members[1].excluded is True
+    assert report.members[1].state == MemberState.NO_PLAN and report.members[1].excluded is True
