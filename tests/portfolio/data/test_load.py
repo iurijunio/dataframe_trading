@@ -1,0 +1,99 @@
+from __future__ import annotations
+
+from datetime import date, datetime
+
+import pytest
+
+from core import db_manager
+from core import portfolio as registry
+from core import variantes
+from core.portfolio.data import cache, continuation
+from core.portfolio.data import load as load_mod
+from core.portfolio.data.load import load
+from tests.portfolio import factory, stub_strategy
+
+T = datetime
+START = datetime(2026, 1, 5)
+HISTORY = [(T(2025, 12, 1, 10), T(2025, 12, 1, 11), 5.0, 2, 1.0)]
+
+
+def _stub_member(pid: int, name: str, wfa_id: int, symbol: str = "WIN$N") -> int:
+    vid = variantes.criar(name, "stub_strategy")
+    factory.seed_active_plan(vid, wfa_id, symbol=symbol, strategy="stub_strategy")
+    registry.adicionar_variante(pid, vid)
+    factory.seed_trades(wfa_id, HISTORY)
+    return vid
+
+
+@pytest.fixture
+def live_env(banco, monkeypatch):
+    monkeypatch.setattr(continuation, "load_strategy", lambda name: stub_strategy)
+    cache.CACHE._entries.clear()
+    factory.seed_bars("WIN$N", START, 3)
+    return factory.seed_portfolio("p", 50_000.0)
+
+
+def test_load_without_live_is_fast_and_pending(live_env, monkeypatch):
+    _stub_member(live_env, "a", 1)
+
+    def boom(*args, **kwargs):
+        raise AssertionError("continuation must not run")
+
+    monkeypatch.setattr(load_mod, "continuation_trades", boom)
+    data = load(live_env, with_live=False)
+    (member,) = data.members
+    assert member.live == () and member.live_status == "pending"
+    assert member.history[0].net == 2.5  # per 1 contract
+    assert data.name == "p" and data.capital == 50_000.0
+
+
+def test_load_with_live_fills_continuation(live_env):
+    _stub_member(live_env, "a", 1)
+    data = load(live_env)
+    (member,) = data.members
+    assert member.live_status == "ok" and len(member.live) > 0
+    assert member.capital == 100_000.0
+    assert data.last_bar_ts == datetime(2026, 1, 7, 16, 59)
+    assert data.live_sessions_by_day == (date(2026, 1, 5), date(2026, 1, 6), date(2026, 1, 7))
+
+
+def test_failed_continuation_marks_only_that_member(live_env, monkeypatch):
+    _stub_member(live_env, "good", 1)
+    _stub_member(live_env, "bad", 2)
+    real = load_mod.continuation_trades
+
+    def flaky(con, plan, symbol, cut, today=None):
+        if plan["wfa_id"] == 2:
+            raise RuntimeError("boom")
+        return real(con, plan, symbol, cut)
+
+    monkeypatch.setattr(load_mod, "continuation_trades", flaky)
+    by_name = {m.name: m for m in load(live_env).members}
+    assert by_name["good"].live_status == "ok" and len(by_name["good"].live) > 0
+    assert by_name["bad"].live_status == "failed" and by_name["bad"].live == ()
+    assert by_name["bad"].warnings == ("continuation_failed:bad",)
+
+
+def test_mixed_currency_raises_moeda_mista(live_env):
+    _stub_member(live_env, "a", 1)
+    _stub_member(live_env, "b", 2)
+    with db_manager.connect_write() as con:  # the registry refuses mixing on add: flip it after
+        con.execute("UPDATE wfa_runs SET symbol = 'MES' WHERE wfa_id = 2")
+    with pytest.raises(registry.MoedaMista):
+        load(live_env)
+
+
+def test_load_uses_cache_on_second_call(live_env, monkeypatch):
+    _stub_member(live_env, "a", 1)
+    real = load_mod.continuation_trades
+    calls = []
+
+    def counting(*args, **kwargs):
+        calls.append(1)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(load_mod, "continuation_trades", counting)
+    first = load(live_env)
+    second = load(live_env)
+    assert len(calls) == 1
+    assert first.members[0].live == second.members[0].live
