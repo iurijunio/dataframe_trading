@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timezone
+from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from core import db_manager, papel, plano, variantes
 from core.engine.execution import prepare_bars, run_strategy
 from core.engine.kernel import EXIT_CLOSE_TIME, EXIT_DATA_END
 from core.portfolio.data import continuation
+from core.portfolio.data.members import ActivePlan
 from tests.portfolio import factory, stub_strategy
 
 START = datetime(2026, 1, 5)
@@ -36,7 +39,8 @@ def stub_cme(banco, monkeypatch):
 
 def _run(plan, cut, today=LAST_DAY):
     with db_manager.connect(read_only=True) as con:
-        return continuation.continuation_trades(con, plan, plan["symbol"], cut, today=today)
+        return continuation.continuation_trades(con, ActivePlan.from_details(plan), plan["symbol"], cut,
+                                                today=today)
 
 
 def _raw_run(plan):
@@ -107,3 +111,67 @@ def test_cme_trade_closed_at_converted_session_end_is_kept(stub_cme):
 def test_timezone_aware_cut_is_rejected(stub):
     with pytest.raises(ValueError, match="naive"):
         _run(stub, datetime(2026, 1, 1, tzinfo=timezone.utc))
+
+
+LAST_BAR = np.datetime64("2026-01-07T16:59", "ns")
+
+
+def _session(today, closing="17:30"):
+    return continuation.SessionEnd(last_bar_ts=LAST_BAR, closing=closing, today=today)
+
+
+def _fake_result(reason):
+    trades = np.array([(LAST_BAR, reason)], dtype=[("exit_ts", "datetime64[ns]"), ("reason", "i8")])
+    return SimpleNamespace(trades=trades)
+
+
+def test_data_end_exit_after_the_session_ended_is_a_real_close():
+    # paper (`papel.calcular`) calls a last-bar exit open only while the session runs, whatever
+    # its reason: a data-end exit on a finished session is the trade's real close
+    res = _fake_result(EXIT_DATA_END)
+    assert not continuation.still_open(res, _session(today=date(2026, 1, 8))).any()
+    assert continuation.still_open(res, _session(today=LAST_DAY)).all()
+
+
+def test_data_end_exit_past_the_closing_time_is_a_real_close():
+    res = _fake_result(EXIT_DATA_END)
+    assert not continuation.still_open(res, _session(today=LAST_DAY, closing="16:59")).any()
+
+
+def _spy_open_candle(monkeypatch):
+    seen = []
+    real = continuation.run_strategy
+
+    def spy(*args, vela_aberta=False, **kwargs):
+        seen.append(vela_aberta)
+        return real(*args, vela_aberta=vela_aberta, **kwargs)
+
+    monkeypatch.setattr(continuation, "run_strategy", spy)
+    return seen
+
+
+def _cut_last_bars(after: str) -> None:
+    with db_manager.connect_write() as con:
+        con.execute(f"DELETE FROM bars_m1 WHERE ts > TIMESTAMP '{after}'")
+
+
+def test_running_session_mid_candle_runs_with_open_candle(stub, monkeypatch):
+    # bars end at 16:57 today: the 16:55 M5 candle has not closed, as in live paper
+    _cut_last_bars("2026-01-07 16:57")
+    seen = _spy_open_candle(monkeypatch)
+    _run({**stub, "profile": {"timeframe": "M5"}}, BEFORE_ALL)
+    assert seen == [True]
+
+
+def test_ended_session_runs_with_closed_candle(stub, monkeypatch):
+    _cut_last_bars("2026-01-07 16:57")
+    seen = _spy_open_candle(monkeypatch)
+    _run({**stub, "profile": {"timeframe": "M5"}}, BEFORE_ALL, today=date(2026, 1, 8))
+    assert seen == [False]
+
+
+def test_running_session_on_a_closed_candle_runs_with_closed_candle(stub, monkeypatch):
+    # 16:59 closes the 16:55 M5 candle: paper passes no open candle there either
+    seen = _spy_open_candle(monkeypatch)
+    _run({**stub, "profile": {"timeframe": "M5"}}, BEFORE_ALL)
+    assert seen == [False]

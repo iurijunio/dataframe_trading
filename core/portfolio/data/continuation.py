@@ -15,17 +15,18 @@ from datetime import date, datetime
 import numpy as np
 
 from core import ativo, db_manager, metrics, papel
-from core.engine.execution import prepare_bars, run_strategy
+from core.engine.execution import TIMEFRAMES, prepare_bars, run_strategy
 from core.engine.kernel import EXIT_CLOSE_TIME, EXIT_DATA_END
 from strategies import registry
 
 from ..analysis.contracts import Trade
+from .members import ActivePlan
 
 # module-level so tests can swap the strategy loader for a stub
 load_strategy = registry.carregar
 
 
-def continuation_trades(con, plan: dict, symbol: str, cut: datetime,
+def continuation_trades(con, plan: ActivePlan, symbol: str, cut: datetime,
                         today: date | None = None) -> tuple[Trade, ...]:
     """Closed trades entered after `cut`; a trade still open at the last bar is not counted.
 
@@ -33,17 +34,18 @@ def continuation_trades(con, plan: dict, symbol: str, cut: datetime,
     """
     if cut.tzinfo is not None:
         raise ValueError("cut must be a naive datetime (bars are naive, on the session clock)")
-    strategy_params, profile = papel.perfil_do_plano({**plan, "contratos": 1})
+    strategy_params, profile = papel.perfil_do_plano({**plan.details, "contratos": 1})
     bars = prepare_bars(con, symbol)
     if not len(bars["ts"]):
         return ()
     instrument = db_manager.load_instrument_yaml(symbol)
-    res = run_strategy(bars, load_strategy(plan["strategy"]), strategy_params, profile, instrument)
-    if res.n_trades == 0:
-        return ()
     session = SessionEnd(last_bar_ts=bars["ts"][-1],
                          closing=ativo.fechamento_no_motor(profile.fechamento, instrument),
                          today=today or date.today())
+    res = run_strategy(bars, load_strategy(plan.strategy), strategy_params, profile, instrument,
+                       vela_aberta=session.open_candle(profile.timeframe))
+    if res.n_trades == 0:
+        return ()
     keep = (res.trades["entry_ts"] > np.datetime64(cut, "us")) & ~still_open(res, session)
     return _kept_trades(res, keep)
 
@@ -65,19 +67,35 @@ class SessionEnd:
             return False
         return last.hour * 60 + last.minute < ativo.hora_para_minuto(self.closing)
 
+    def open_candle(self, timeframe: str) -> bool:
+        """Whether the last bar sits in a timeframe candle the clock has not closed yet.
+
+        Same rule as `papel.calcular`'s `vela_aberta`, live paper's flag for `run_strategy`:
+        only while the session runs, and only when the last minute is not its candle's last.
+        """
+        step = TIMEFRAMES.get(timeframe, 1)
+        if step == 1 or not self.running():
+            return False
+        last = to_datetime(self.last_bar_ts)
+        minute = last.hour * 60 + last.minute
+        return (minute // step) * step + step - 1 > minute
+
 
 def still_open(res, session: SessionEnd) -> np.ndarray:
     """Trades the engine closed only because the data ended, not because a real exit happened.
 
-    The engine force-closes at the last bar of every day (`build_session_arrays`), so with
-    today's session still running the last stored bar closes an open position with
-    EXIT_CLOSE_TIME, not EXIT_DATA_END. Such a close is not a real exit: the trade is still
-    open and must not be counted yet.
+    Same rule as `papel.calcular`: a trade is open when it left at the last bar by a forced
+    close (EXIT_CLOSE_TIME or EXIT_DATA_END) while the session is still running. The engine
+    force-closes at the last bar of every day (`build_session_arrays`), so a running session's
+    last stored bar shows up as EXIT_CLOSE_TIME too. Once the session has ended, that last-bar
+    exit, data-end included, is the trade's real close.
     """
+    if not session.running():
+        return np.zeros(len(res.trades["reason"]), dtype=bool)
     t = res.trades
     at_last_bar = t["exit_ts"] == np.datetime64(session.last_bar_ts, "ns")
     forced = (t["reason"] == EXIT_CLOSE_TIME) | (t["reason"] == EXIT_DATA_END)
-    return (t["reason"] == EXIT_DATA_END) | (at_last_bar & forced & session.running())
+    return at_last_bar & forced
 
 
 def _kept_trades(res, keep: np.ndarray) -> tuple[Trade, ...]:

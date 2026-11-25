@@ -7,6 +7,7 @@ import pytest
 from core import db_manager
 from core import portfolio as registry
 from core import variantes
+from core.portfolio.analysis.contracts import LiveStatus, Notice, NoticeCode
 from core.portfolio.data import cache, continuation
 from core.portfolio.data import load as load_mod
 from core.portfolio.data.load import load
@@ -43,7 +44,7 @@ def test_load_without_live_is_fast_and_pending(live_env, monkeypatch):
     monkeypatch.setattr(load_mod, "continuation_trades", boom)
     data = load(live_env, with_live=False)
     (member,) = data.members
-    assert member.live == () and member.live_status == "pending"
+    assert member.live == () and member.live_status == LiveStatus.PENDING
     assert member.history[0].net == 2.5  # per 1 contract
     assert data.name == "p" and data.capital == 50_000.0
 
@@ -52,7 +53,7 @@ def test_load_with_live_fills_continuation(live_env):
     _stub_member(live_env, "a", 1)
     data = load(live_env)
     (member,) = data.members
-    assert member.live_status == "ok" and len(member.live) > 0
+    assert member.live_status == LiveStatus.OK and len(member.live) > 0
     assert member.capital == 100_000.0
     assert data.last_bar_ts == datetime(2026, 1, 7, 16, 59)
     assert data.live_sessions_by_day == (date(2026, 1, 5), date(2026, 1, 6), date(2026, 1, 7))
@@ -64,15 +65,15 @@ def test_failed_continuation_marks_only_that_member(live_env, monkeypatch):
     real = load_mod.continuation_trades
 
     def flaky(con, plan, symbol, cut, today=None):
-        if plan["wfa_id"] == 2:
+        if plan.details["wfa_id"] == 2:
             raise RuntimeError("boom")
         return real(con, plan, symbol, cut)
 
     monkeypatch.setattr(load_mod, "continuation_trades", flaky)
     by_name = {m.name: m for m in load(live_env).members}
-    assert by_name["good"].live_status == "ok" and len(by_name["good"].live) > 0
-    assert by_name["bad"].live_status == "failed" and by_name["bad"].live == ()
-    assert by_name["bad"].warnings == ("continuation_failed:bad",)
+    assert by_name["good"].live_status == LiveStatus.OK and len(by_name["good"].live) > 0
+    assert by_name["bad"].live_status == LiveStatus.FAILED and by_name["bad"].live == ()
+    assert by_name["bad"].warnings == (Notice(NoticeCode.CONTINUATION_FAILED, "bad"),)
 
 
 def test_mixed_currency_raises_moeda_mista(live_env):
@@ -109,7 +110,7 @@ def test_each_member_continuation_gets_its_own_cut(live_env, monkeypatch):
     cuts = {}
 
     def spy(con, plan, symbol, cut, today=None):
-        cuts[plan["wfa_id"]] = cut
+        cuts[plan.details["wfa_id"]] = cut
         return real(con, plan, symbol, cut)
 
     monkeypatch.setattr(load_mod, "continuation_trades", spy)
@@ -137,7 +138,34 @@ def test_failed_continuation_is_not_cached(live_env, monkeypatch):
         return real(*args, **kwargs)
 
     monkeypatch.setattr(load_mod, "continuation_trades", flaky)
-    assert load(live_env).members[0].live_status == "failed"
+    assert load(live_env).members[0].live_status == LiveStatus.FAILED
     assert len(cache.CACHE) == 0
     state["fail"] = False
-    assert load(live_env).members[0].live_status == "ok"
+    assert load(live_env).members[0].live_status == LiveStatus.OK
+
+
+def test_todays_bars_renew_the_key_before_trading_days_catch_up(live_env):
+    # the capture stores today's bars at once; the trading_days row only comes with the next
+    # morning's reconciliation. Last bar, cache key and live trades follow the bars.
+    _stub_member(live_env, "a", 1)
+    today = date(2026, 1, 8)
+    before = load(live_env, today=today)
+    factory.seed_bars("WIN$N", T(2026, 1, 8), 1, trading_days=False)
+    after = load(live_env, today=today)
+    assert after.last_bar_ts == T(2026, 1, 8, 16, 59)
+    assert after.members[0].live != before.members[0].live
+    assert after.live_sessions_by_day[-1] == today
+    assert today not in before.live_sessions_by_day
+
+
+def test_today_already_in_trading_days_is_not_counted_twice(live_env):
+    _stub_member(live_env, "a", 1)
+    data = load(live_env, with_live=False, today=date(2026, 1, 7))
+    assert data.live_sessions_by_day == (date(2026, 1, 5), date(2026, 1, 6), date(2026, 1, 7))
+
+
+def test_todays_bars_on_the_cut_day_are_not_a_live_session(live_env):
+    history = [(T(2026, 1, 8, 10), T(2026, 1, 8, 11), 5.0, 1)]
+    _stub_member(live_env, "a", 1, history=history)
+    factory.seed_bars("WIN$N", T(2026, 1, 8), 1, trading_days=False)
+    assert load(live_env, with_live=False, today=date(2026, 1, 8)).live_sessions_by_day == ()

@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from datetime import datetime, timedelta
 
-from core import db_manager as db
+from core import db_manager
 from core import plano, variantes
 from core import portfolio as registry
 
@@ -22,7 +22,7 @@ def seed_portfolio(name: str, capital: float) -> int:
 def seed_active_plan(variant_id: int, wfa_id: int, symbol: str = "WIN$N",
                      strategy: str = "rompimento_canal") -> int:
     """Mining run + WFA run + active plan for a variant; returns the plan id."""
-    with db.connect_write() as con:
+    with db_manager.connect_write() as con:
         con.execute(
             "INSERT INTO mining_runs (run_id, symbol, strategy, created_at, "
             "n_combinacoes, status, variante_id) VALUES (?,?,?,?,?,?,?)",
@@ -40,14 +40,15 @@ def seed_active_plan(variant_id: int, wfa_id: int, symbol: str = "WIN$N",
 
 
 def seed_trades(wfa_id: int, trades: list[tuple]) -> None:
-    """trades: (entry_ts, exit_ts, liquido, contratos[, custo]); stored in the given order."""
-    with db.connect_write() as con:
+    """trades: (entry_ts, exit_ts, liquido, contratos[, custo[, reason]]); stored in the given order."""
+    with db_manager.connect_write() as con:
         for n, (entry, exit_, liquido, contracts, *rest) in enumerate(trades):
             cost = rest[0] if rest else None
+            reason = rest[1] if len(rest) > 1 else None
             con.execute(
                 "INSERT INTO wfa_trades (wfa_id, n, entry_ts, exit_ts, "
-                "liquido, custo, mae, contratos) VALUES (?,?,?,?,?,?,?,?)",
-                [wfa_id, n, entry, exit_, liquido, cost, 100, contracts])
+                "liquido, custo, mae, contratos, reason) VALUES (?,?,?,?,?,?,?,?,?)",
+                [wfa_id, n, entry, exit_, liquido, cost, 100, contracts, reason])
 
 
 def seed_member(portfolio_id: int, name: str, wfa_id: int,
@@ -60,9 +61,13 @@ def seed_member(portfolio_id: int, name: str, wfa_id: int,
     return variant_id
 
 
-def seed_bars(symbol: str, start: datetime, n_days: int) -> None:
-    """M1 bars (09:00-17:00 each day) plus trading_days rows."""
-    with db.connect_write() as con:
+def seed_bars(symbol: str, start: datetime, n_days: int, trading_days: bool = True) -> None:
+    """M1 bars (09:00-17:00 each day) plus, unless `trading_days` is False, their trading_days rows.
+
+    Without the rows it is today's session as the capture leaves it: bars stored, the
+    trading_days row only after the next morning's reconciliation.
+    """
+    with db_manager.connect_write() as con:
         for day in range(n_days):
             first = start.replace(hour=SESSION_START_HOUR, minute=0, second=0, microsecond=0)
             first += timedelta(days=day)
@@ -71,6 +76,8 @@ def seed_bars(symbol: str, start: datetime, n_days: int) -> None:
                     for i in range(n_bars)]
             con.executemany(
                 "INSERT INTO bars_m1 VALUES (?,?,?,?,?,?,?,?,?,?)", rows)
+            if not trading_days:
+                continue
             last = first + timedelta(minutes=n_bars - 1)
             con.execute(
                 "INSERT INTO trading_days VALUES (?,?,?,?,?,false)",

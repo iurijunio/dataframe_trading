@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import threading
 from datetime import datetime
 
 from core import engine
@@ -13,7 +14,7 @@ TRADES = (Trade(entry_ts=T1, exit_ts=T2, net=10.0, cost=1.0),)
 
 def test_cache_key_changes_with_new_bar_and_engine_version(monkeypatch):
     first = cache.cache_key(7, T1)
-    assert first == (7, engine.VERSAO, T1)
+    assert first == cache.CacheKey(plano_id=7, engine_version=engine.VERSAO, last_bar_ts=T1)
     assert cache.cache_key(7, T2) != first
     monkeypatch.setattr(engine, "VERSAO", "next")
     assert cache.cache_key(7, T1) != first
@@ -47,3 +48,18 @@ def test_clear_empties_the_cache():
     store.put(cache.cache_key(1, T1), TRADES)
     store.clear()
     assert len(store) == 0
+
+
+def test_concurrent_puts_keep_one_entry_per_plan():
+    store = cache.ContinuationCache()
+
+    def writer(plan):
+        for minute in range(200):
+            store.put(cache.cache_key(plan, datetime(2026, 1, 5, 10, minute % 60)), TRADES)
+
+    threads = [threading.Thread(target=writer, args=(p % 3,)) for p in range(6)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(store) == 3
