@@ -1,5 +1,7 @@
 # Portfolio v2 (part 1) Implementation Plan
 
+Status: active
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A new, isolated Portfolio screen that shows each strategy's history × live ("no ar")
