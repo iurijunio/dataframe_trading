@@ -71,7 +71,9 @@ def build_member(m: MemberInput, excluded: bool) -> MemberReport:
         excluded=excluded, live_status=m.live_status, recorded_anyway=m.recorded_anyway, pending=m.pending,
     )
     if state != "ok":
-        return MemberReport(**base, cut=None, history=EMPTY, live=EMPTY, variation=dict(EMPTY_VARIATION), curve=None)
+        return MemberReport(
+            **base, cut=None, history=EMPTY, live=EMPTY, variation=dict(EMPTY_VARIATION), curve=None
+        )
     cut = member_cut(m.history)
     hist, live = period_stats(m.history, m.capital), period_stats(m.live, m.capital)
     return MemberReport(
@@ -104,7 +106,8 @@ def build_combined(data: PortfolioInput, included: tuple[MemberReport, ...], bas
 
 def all_ok_trades(data: PortfolioInput, reports: tuple[MemberReport, ...]) -> tuple[Trade, ...]:
     by_id = {m.variant_id: m for m in data.members}
-    return interleave(by_id[r.variant_id].history + by_id[r.variant_id].live for r in reports if r.state == "ok")
+    ok = (by_id[r.variant_id] for r in reports if r.state == "ok")
+    return interleave(m.history + m.live for m in ok)
 
 
 def build_report(data: PortfolioInput, excluded: frozenset[int] = frozenset()) -> PortfolioReport:

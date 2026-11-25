@@ -7,7 +7,8 @@ T0 = datetime(2024, 1, 2, 10, 0)
 
 
 def trade(hours, net):
-    return Trade(entry_ts=T0 + timedelta(hours=hours), exit_ts=T0 + timedelta(hours=hours + 1), net=net, cost=0.0)
+    start = T0 + timedelta(hours=hours)
+    return Trade(entry_ts=start, exit_ts=start + timedelta(hours=1), net=net, cost=0.0)
 
 
 def member(vid, history=(), live=(), capital=1000.0, plan=True, **kw):
@@ -98,3 +99,12 @@ def test_excluding_changes_total_and_keeps_baseline():
 def test_warnings_pass_through():
     data = portfolio([member(1, [trade(0, 1.0)], warnings=("w2",))], warnings=("w1",))
     assert build_report(data).warnings == ("w1", "w2")
+
+
+def test_excluding_non_ok_member_keeps_total_and_gives_baseline():
+    data = portfolio([member(1, [trade(0, 10.0)]), member(2, [trade(3, 30.0)], plan=False)])
+    plain = build_report(data).combined
+    report = build_report(data, frozenset({2}))
+    assert report.combined.total == plain.total
+    assert report.combined.baseline_total == plain.total
+    assert report.members[1].state == "no_plan" and report.members[1].excluded is True

@@ -7,7 +7,8 @@ T0 = datetime(2024, 1, 2, 10, 0)
 
 
 def trade(hours, net):
-    return Trade(entry_ts=T0 + timedelta(hours=hours), exit_ts=T0 + timedelta(hours=hours + 1), net=net, cost=0.0)
+    start = T0 + timedelta(hours=hours)
+    return Trade(entry_ts=start, exit_ts=start + timedelta(hours=1), net=net, cost=0.0)
 
 
 def test_curve_pct_starts_at_zero_and_uses_own_capital():
@@ -17,6 +18,8 @@ def test_curve_pct_starts_at_zero_and_uses_own_capital():
     assert result.money[-1] == 1050.0
     assert result.pct[-1] == 5.0
     assert result.ts[0] == T0 + timedelta(hours=1)
+    assert result.ts[0] == result.ts[1]
+    assert len(result.money) == 3  # n trades give n + 1 points
     assert len(result.ts) == len(result.money) == len(result.pct)
 
 
