@@ -9,12 +9,12 @@ Read-only: the caller passes a read connection.
 
 from __future__ import annotations
 
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import date, datetime
 
 import numpy as np
 
-from core import db_manager
-from core import metrics, papel
+from core import ativo, db_manager, metrics, papel
 from core.engine.execution import prepare_bars, run_strategy
 from core.engine.kernel import EXIT_CLOSE_TIME, EXIT_DATA_END
 from strategies import registry
@@ -25,49 +25,64 @@ from ..analysis.contracts import Trade
 load_strategy = registry.carregar
 
 
-def continuation_trades(con, plan: dict, symbol: str, cut: datetime) -> tuple[Trade, ...]:
-    """Closed trades entered after `cut`; a trade still open at the last bar is not counted."""
+def continuation_trades(con, plan: dict, symbol: str, cut: datetime,
+                        today: date | None = None) -> tuple[Trade, ...]:
+    """Closed trades entered after `cut`; a trade still open at the last bar is not counted.
+
+    `today` (default `date.today()`) says whether the last bar's session can still be running.
+    """
+    if cut.tzinfo is not None:
+        raise ValueError("cut must be a naive datetime (bars are naive, on the session clock)")
     strategy_params, profile = papel.perfil_do_plano({**plan, "contratos": 1})
     bars = prepare_bars(con, symbol)
     if not len(bars["ts"]):
         return ()
-    module = load_strategy(plan["strategy"])
-    res = run_strategy(bars, module, strategy_params, profile, db_manager.load_instrument_yaml(symbol))
+    instrument = db_manager.load_instrument_yaml(symbol)
+    res = run_strategy(bars, load_strategy(plan["strategy"]), strategy_params, profile, instrument)
     if res.n_trades == 0:
         return ()
-    keep = (res.trades["entry_ts"] > np.datetime64(cut, "us")) & ~still_open(res, bars["ts"][-1], profile)
+    session = SessionEnd(last_bar_ts=bars["ts"][-1],
+                         closing=ativo.fechamento_no_motor(profile.fechamento, instrument),
+                         today=today or date.today())
+    keep = (res.trades["entry_ts"] > np.datetime64(cut, "us")) & ~still_open(res, session)
     return _kept_trades(res, keep)
 
 
-def still_open(res, last_bar_ts, profile) -> np.ndarray:
+@dataclass(frozen=True)
+class SessionEnd:
+    """Where the data ends against the session: the last bar, the closing time on the
+    engine's clock (`ativo.fechamento_no_motor`, as paper does) and today's date."""
+
+    last_bar_ts: np.datetime64
+    closing: str
+    today: date
+
+    def running(self) -> bool:
+        # a past day's session has ended (paper's FECHAMENTO_DIA_ENCERRADO): its last bar is a
+        # real close even on a short session
+        last = to_datetime(self.last_bar_ts)
+        if last.date() != self.today:
+            return False
+        return last.hour * 60 + last.minute < ativo.hora_para_minuto(self.closing)
+
+
+def still_open(res, session: SessionEnd) -> np.ndarray:
     """Trades the engine closed only because the data ended, not because a real exit happened.
 
     The engine force-closes at the last bar of every day (`build_session_arrays`), so with
     today's session still running the last stored bar closes an open position with
-    EXIT_CLOSE_TIME, not EXIT_DATA_END. Such a close before the profile's closing time is not
-    a real exit: the trade is still open and must not be counted yet.
+    EXIT_CLOSE_TIME, not EXIT_DATA_END. Such a close is not a real exit: the trade is still
+    open and must not be counted yet.
     """
     t = res.trades
-    at_last_bar = t["exit_ts"] == np.datetime64(last_bar_ts, "ns")
+    at_last_bar = t["exit_ts"] == np.datetime64(session.last_bar_ts, "ns")
     forced = (t["reason"] == EXIT_CLOSE_TIME) | (t["reason"] == EXIT_DATA_END)
-    session_running = _minute_of_day(last_bar_ts) < _minute_of_day(profile.fechamento)
-    return (t["reason"] == EXIT_DATA_END) | (at_last_bar & forced & session_running)
-
-
-def _minute_of_day(value) -> int:
-    """Minute of the day of a "HH:MM" string or a numpy datetime64."""
-    if isinstance(value, str):
-        hours, minutes = value.split(":")
-        return int(hours) * 60 + int(minutes)
-    moment = to_datetime(value)
-    return moment.hour * 60 + moment.minute
+    return (t["reason"] == EXIT_DATA_END) | (at_last_bar & forced & session.running())
 
 
 def _kept_trades(res, keep: np.ndarray) -> tuple[Trade, ...]:
     money = metrics.monetize(res)
-    n = res.n_trades
-    net = np.broadcast_to(money["liquido"], n)
-    cost = np.broadcast_to(money["custo"], n)
+    net, cost = money["liquido"], money["custo"]
     t = res.trades
     return tuple(Trade(entry_ts=to_datetime(t["entry_ts"][i]), exit_ts=to_datetime(t["exit_ts"][i]),
                        net=float(net[i]), cost=float(cost[i]))

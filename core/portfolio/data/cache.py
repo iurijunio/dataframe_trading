@@ -15,6 +15,7 @@ from ..analysis.contracts import Trade
 
 
 def cache_key(plano_id: int, last_bar_ts: datetime) -> tuple:
+    # misses a re-reconciliation of past bars and code/YAML edits until restart: accepted, a new bar renews it
     return (plano_id, engine.VERSAO, last_bar_ts)
 
 
