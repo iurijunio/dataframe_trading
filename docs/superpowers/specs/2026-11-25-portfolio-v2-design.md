@@ -151,11 +151,11 @@ Screen (owner picked **3c**, from three models: one-page dashboard, tabs, per-st
 core/portfolio/
   __init__.py            registry, moved unchanged from core/portfolio.py
   analysis/              pure: numpy + core/metrics only; no DB, no Dash
-    contracts.py         frozen dataclasses: MemberInput, PortfolioInput, MemberReport, PortfolioReport
+    contracts.py         frozen input dataclasses (Trade, MemberInput, PortfolioInput, Pending, Notice) + enums
     periods.py           cut per member and combined; split history / live
     curves.py            per-member and combined curves (R$ and %), interleaved by exit time
     performance.py       histórico × no ar metrics; variation rule
-    report.py            PortfolioInput (+ excluded ids) → PortfolioReport
+    report.py            PortfolioInput (+ excluded ids) → PortfolioReport (report dataclasses live here)
   data/                  the only layer that reads the database
     members.py           members + active plan + capital + WFA id (uses the registry)
     history.py           wfa_trades of the active plan
