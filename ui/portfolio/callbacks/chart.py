@@ -1,9 +1,10 @@
-"""Chart controls: period pills and zoom reset, the zoom label, legend eyes and the picked card.
+"""Chart controls: period pills and zoom reset, the zoom label and the legend eyes.
 
-Each writes one store that `select.render_update` listens to. Pills: `ids.RANGE` is a RadioItems,
-and clicking the pill already chosen fires nothing, so after applying a period it goes back to
-None. Legend chips and card buttons are re-created on each redraw (n_clicks 0): only a real
-click counts.
+Each writes one store: the period is redrawn by `redraw.py`, hidden lines by the browser
+(`browser.py`). Pills: `ids.RANGE` is a RadioItems, and clicking the pill already chosen fires
+nothing, so after applying a period it goes back to None. Legend chips are re-created when a
+portfolio loads (n_clicks 0): only a real click counts. The picked card is set by the browser
+(a click anywhere on a card, `ui/assets/portfolio_v2.js`), with no server call.
 """
 
 from __future__ import annotations
@@ -16,7 +17,6 @@ from dash.exceptions import PreventUpdate
 from ui.portfolio import chart_range, ids, report_cache
 from ui.portfolio.callbacks.select import open_id
 from ui.portfolio.callbacks.trigger import clicked
-from ui.portfolio.figures import COMBINED_KEY
 from ui.portfolio.view import excluded_of
 
 log = logging.getLogger(__name__)
@@ -59,16 +59,6 @@ def toggle_line(_clicks, hidden, open_data) -> dict:
     return {**(hidden or {}), key: sorted(current ^ {ctx.triggered_id["index"]})}
 
 
-def pick_card(_clicks, highlighted):
-    """Pick a strategy (its line stands out); the combined card, or the picked one again, clears it."""
-    if not clicked(ctx):
-        raise PreventUpdate
-    index = ctx.triggered_id["index"]
-    if index == COMBINED_KEY or index == highlighted:
-        return None
-    return index
-
-
 def register(app) -> None:
     app.callback(Output(ids.STORE_RANGE, "data"), Output(ids.RANGE, "value"),
                  Input(ids.RANGE, "value"), Input(ids.ZOOM_RESET, "n_clicks"),
@@ -81,6 +71,3 @@ def register(app) -> None:
                  Input({"type": ids.LEGEND_CHIP_TYPE, "index": ALL}, "n_clicks"),
                  State(ids.STORE_HIDDEN, "data"), State(ids.STORE_OPEN, "data"),
                  prevent_initial_call=True)(toggle_line)
-    app.callback(Output(ids.STORE_HIGHLIGHT, "data"),
-                 Input({"type": ids.CARD_TYPE, "index": ALL}, "n_clicks"),
-                 State(ids.STORE_HIGHLIGHT, "data"), prevent_initial_call=True)(pick_card)

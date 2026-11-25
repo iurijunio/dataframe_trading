@@ -5,7 +5,8 @@ runs `build_report` on the cached input: no database read. Reading happens only 
 (selecting a portfolio, or the second, live phase). Changing members or capital calls
 `invalidate`, which bumps the portfolio's generation: a slow load that started before the
 change can no longer overwrite the newer one when it finishes. Dash serves callbacks from
-several threads, so every access holds the lock.
+several threads, so every access holds the lock. The last reports built per portfolio are kept
+too: one exclusion fires two callbacks (summary, figure) that need the same report.
 """
 
 from __future__ import annotations
@@ -25,11 +26,36 @@ class Entry:
     generation: int
 
 
+REPORTS_KEPT = 4  # reports kept per portfolio, by exclusion set, for the entry they came from
+
+
 class ReportCache:
     def __init__(self) -> None:
         self._entries: dict[int, Entry] = {}
         self._generations: dict[int, int] = {}
+        self._reports: dict[int, tuple[Entry, dict[frozenset[int], PortfolioReport]]] = {}
+        self._builders: dict[int, threading.Lock] = {}
         self._lock = threading.Lock()
+
+    def builder(self, portfolio_id: int) -> threading.Lock:
+        """Held while a report of this portfolio is built: the other callbacks wait and reuse it."""
+        with self._lock:
+            return self._builders.setdefault(portfolio_id, threading.Lock())
+
+    def report(self, portfolio_id: int, entry: Entry, excluded: frozenset[int]) -> PortfolioReport | None:
+        """The report already built from this very entry (identity, not equality) with `excluded`."""
+        with self._lock:
+            kept = self._reports.get(portfolio_id)
+            return kept[1].get(excluded) if kept and kept[0] is entry else None
+
+    def keep(self, portfolio_id: int, entry: Entry, excluded: frozenset[int], report: PortfolioReport) -> None:
+        with self._lock:
+            kept = self._reports.get(portfolio_id)
+            reports = kept[1] if kept and kept[0] is entry else {}
+            if len(reports) >= REPORTS_KEPT:
+                reports.pop(next(iter(reports)))
+            reports[excluded] = report
+            self._reports[portfolio_id] = (entry, reports)
 
     def generation(self, portfolio_id: int) -> int:
         with self._lock:
@@ -54,6 +80,7 @@ class ReportCache:
         with self._lock:
             self._generations[portfolio_id] = self._generations.get(portfolio_id, 0) + 1
             self._entries.pop(portfolio_id, None)
+            self._reports.pop(portfolio_id, None)
 
 
 CACHE = ReportCache()
@@ -73,7 +100,13 @@ def entry_for(portfolio_id: int) -> Entry:
 
 
 def report_for(portfolio_id: int, excluded: frozenset[int] = frozenset()) -> PortfolioReport:
-    return build_report(entry_for(portfolio_id).data, excluded)
+    entry = entry_for(portfolio_id)
+    with CACHE.builder(portfolio_id):
+        report = CACHE.report(portfolio_id, entry, excluded)
+        if report is None:
+            report = build_report(entry.data, excluded)
+            CACHE.keep(portfolio_id, entry, excluded, report)
+    return report
 
 
 def invalidate(portfolio_id: int) -> None:

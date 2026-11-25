@@ -1,9 +1,9 @@
 """Switching a strategy off (or on) in this analysis only; "Restaurar tudo" switches every one back on.
 
 The choice lives in the browser store `STORE_EXCLUDED` ({str(portfolio_id): [variant ids]}),
-one list per portfolio, and only redraws (`select.render_update`). It never touches the registry.
-The switches are re-created on every redraw and Dash fires this callback for new components,
-so an unchanged result stops here: otherwise each redraw would trigger another.
+one list per portfolio, and only redraws in place (`redraw.py`). It never touches the registry.
+The switches are re-created when a portfolio loads and Dash fires this callback for new
+components, so an unchanged result stops here: otherwise each load would trigger a redraw.
 """
 
 from __future__ import annotations

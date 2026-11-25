@@ -1,7 +1,8 @@
 """What the screen draws for one portfolio: cards, KPI strip, legend and chart, from the cached input.
 
 `render(portfolio_id, state)` runs only the analysis (`report_cache.report_for`): switching a
-strategy off, hiding a line or changing the mode never reads the database.
+strategy off or changing the mode never reads the database. The figure goes out as a plain dict
+into `ids.STORE_FIGURE`; the browser applies the hidden lines and the picked card to it.
 """
 
 from __future__ import annotations
@@ -38,18 +39,18 @@ def highlighted_of(report: PortfolioReport, picked: int | str | None) -> int | N
     return picked if isinstance(picked, int) and picked in members else None
 
 
-def figure(report: PortfolioReport, state: ViewState, highlighted: int | None):
-    mode = state.mode if state.mode in figures.MODES else "pct"
-    fig = figures.equity_figure(report, mode, hidden_of(state.hidden, report.portfolio_id), highlighted)
-    chart_range.apply(fig, report, state.pick)
-    return fig
+def figure(report: PortfolioReport, mode: str | None, pick: dict | None) -> dict:
+    fig = figures.equity_figure(report, mode if mode in figures.MODES else "pct")
+    chart_range.apply(fig, report, pick)
+    return fig.to_dict()
 
 
 def render(portfolio_id: int | None, state: ViewState) -> tuple:
-    """(cards, kpis, legend, figure) of the portfolio; empty sections without one."""
+    """(cards, kpis, legend, figure dict) of the portfolio; empty sections without one."""
     if portfolio_id is None:
-        return [], kpis.render(None), [], figures.empty_figure(texts.CHART_EMPTY_NO_MEMBERS)
+        empty = figures.empty_figure(texts.CHART_EMPTY_NO_MEMBERS).to_dict()
+        return cards.render(None), kpis.render(None), [], empty
     report = report_cache.report_for(portfolio_id, excluded_of(state.excluded, portfolio_id))
     highlighted = highlighted_of(report, state.highlighted)
     return (cards.render(report, highlighted), kpis.render(report),
-            legend.render(report, hidden_of(state.hidden, portfolio_id)), figure(report, state, highlighted))
+            legend.render(report, hidden_of(state.hidden, portfolio_id)), figure(report, state.mode, state.pick))

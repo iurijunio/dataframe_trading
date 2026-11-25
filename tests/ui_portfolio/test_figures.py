@@ -3,10 +3,9 @@ from datetime import datetime, timedelta
 from core.portfolio.analysis.contracts import LiveStatus, MemberInput, PortfolioInput, Trade
 from core.portfolio.analysis.report import build_report
 from ui.portfolio import texts
-from ui.portfolio.figures import COMBINED_KEY, equity_figure
+from ui.portfolio.figures import COMBINED_KEY, CUT_PREFIX, equity_figure
 
 T0 = datetime(2024, 1, 2, 10, 0)
-NONE_HIDDEN: frozenset[str] = frozenset()
 
 
 def trade(hours, net):
@@ -57,29 +56,32 @@ def vrects(fig):
 
 
 def test_pct_mode_all_lines_start_at_zero():
-    fig = equity_figure(two_members_with_live(), "pct", NONE_HIDDEN, None)
+    fig = equity_figure(two_members_with_live(), "pct")
     firsts = first_points_by_line(fig)
     assert set(firsts) == {"1", "2", COMBINED_KEY}
     assert all(y == 0.0 for _, y in firsts.values())
 
 
 def test_money_mode_starts_at_capital():
-    fig = equity_figure(two_members_with_live(), "money", NONE_HIDDEN, None)
+    fig = equity_figure(two_members_with_live(), "money")
     firsts = first_points_by_line(fig)
     assert firsts["1"][1] == 1000.0
     assert firsts[COMBINED_KEY][1] == 5000.0
 
 
-def test_hidden_line_not_drawn():
-    fig = equity_figure(two_members_with_live(), "pct", frozenset({"2", COMBINED_KEY}), None)
-    assert traces_of(fig, "2") == []
-    assert traces_of(fig, COMBINED_KEY) == []
-    assert traces_of(fig, "1")
+def test_every_line_drawn_and_member_cuts_named_by_line():
+    # the browser hides lines (ui/assets/portfolio_v2.js): the server draws them all, cuts named by key
+    fig = equity_figure(two_members_with_live(), "pct")
+    assert traces_of(fig, "1") and traces_of(fig, "2") and traces_of(fig, COMBINED_KEY)
+    cuts = [s.name for s in fig.layout.shapes if s.name]
+    assert cuts and all(name.startswith(CUT_PREFIX) for name in cuts)
+    assert {name[len(CUT_PREFIX):] for name in cuts} <= {"1", "2"}
+    assert fig.layout.meta["all_hidden"]["text"] == texts.CHART_EMPTY_ALL_HIDDEN
 
 
 def test_band_starts_at_combined_cut():
     report = two_members_with_live()
-    fig = equity_figure(report, "pct", NONE_HIDDEN, None)
+    fig = equity_figure(report, "pct")
     (band,) = vrects(fig)
     assert band.x0 == report.combined.cut
     assert band.x1 == report.combined.curve.ts[-1]
@@ -89,7 +91,7 @@ def test_band_starts_at_combined_cut():
 
 def test_live_part_starts_at_last_point_before_cut():
     report = two_members_with_live()
-    fig = equity_figure(report, "pct", NONE_HIDDEN, None)
+    fig = equity_figure(report, "pct")
     (live,) = [t for t in traces_of(fig, "1") if t.meta["part"] == "live"]
     cut = report.members[0].cut
     assert live.x[0] == cut
@@ -98,30 +100,35 @@ def test_live_part_starts_at_last_point_before_cut():
 
 def test_no_live_draws_no_band():
     report = build_report(portfolio([member(1, [trade(0, 10.0), trade(2, -5.0)])]))
-    fig = equity_figure(report, "pct", NONE_HIDDEN, None)
+    fig = equity_figure(report, "pct")
     assert vrects(fig) == []
     assert not [a for a in fig.layout.annotations if a.text.strip() == texts.CHART_LIVE_MARK.strip()]
     assert not [t for t in fig.data if t.meta and t.meta["part"] == "live"]
 
 
-def test_highlight_fades_other_members():
-    fig = equity_figure(two_members_with_live(), "pct", NONE_HIDDEN, 1)
+def test_every_trace_carries_its_look_for_the_browser():
+    fig = equity_figure(two_members_with_live(), "pct")
+    history, live = [t for t in traces_of(fig, "2") if t.meta["part"] in ("history", "live")]
     # the fade multiplies the history's own transparency, as in the mockup's SVG group
-    assert max(t.opacity for t in traces_of(fig, "2")) == 0.25
-    assert max(t.opacity for t in traces_of(fig, "1")) == 1.0
+    assert history.meta["look"] == {"opacity": 0.45, "faded": 0.1125, "width": 1.0, "picked_width": 1.4}
+    assert live.meta["look"] == {"opacity": 1.0, "faded": 0.25, "width": 1.2, "picked_width": 2.2}
+    assert history.opacity == 0.45 and live.line.width == 1.2  # drawn as with no card picked
+    combined = [t for t in traces_of(fig, COMBINED_KEY) if t.meta["part"] == "history"][0]
+    assert combined.meta["look"]["faded"] == round(0.8 * 0.55, 4)
+    assert combined.meta["look"]["picked_width"] == combined.meta["look"]["width"]
 
 
 def test_zoom_survives_updates_and_range_slider_is_on():
-    fig = equity_figure(two_members_with_live(), "pct", NONE_HIDDEN, None)
+    fig = equity_figure(two_members_with_live(), "pct")
     assert fig.layout.uirevision == 7
     assert fig.layout.xaxis.rangeslider.visible is True
 
 
 def test_empty_states_show_a_message():
-    no_members = equity_figure(build_report(portfolio([])), "pct", NONE_HIDDEN, None)
+    no_members = equity_figure(build_report(portfolio([])), "pct")
     assert no_members.layout.annotations[0].text == texts.CHART_EMPTY_NO_MEMBERS
     all_out = equity_figure(
-        build_report(portfolio([member(1, [trade(0, 1.0)])]), frozenset({1})), "pct", NONE_HIDDEN, None
+        build_report(portfolio([member(1, [trade(0, 1.0)])]), frozenset({1})), "pct"
     )
     assert all_out.layout.annotations[0].text == texts.CHART_EMPTY_NONE_INCLUDED
 
@@ -129,13 +136,13 @@ def test_empty_states_show_a_message():
 def test_excluded_member_drawn_as_one_dashed_line():
     report = build_report(portfolio([member(1, [trade(0, 1.0)], [trade(4, 2.0)]),
                                      member(2, [trade(1, 1.0)])]), frozenset({2}))
-    fig = equity_figure(report, "pct", NONE_HIDDEN, None)
+    fig = equity_figure(report, "pct")
     (line,) = traces_of(fig, "2")
     assert line.meta["part"] == "excluded" and line.line.dash == "dot"
 
 
 def test_no_combined_still_draws_members():
     report = build_report(portfolio([member(1, [trade(0, 1.0)], [trade(4, 2.0)])], capital=None))
-    fig = equity_figure(report, "pct", NONE_HIDDEN, None)
+    fig = equity_figure(report, "pct")
     assert traces_of(fig, "1") and traces_of(fig, COMBINED_KEY) == []
     assert vrects(fig) == []

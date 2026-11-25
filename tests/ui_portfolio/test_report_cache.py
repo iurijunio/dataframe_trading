@@ -40,3 +40,25 @@ def test_report_for_reads_only_once(monkeypatch):
     report_cache.report_for(1)
     report_cache.report_for(1, frozenset({5}))
     assert calls == [False]
+
+
+def test_reports_are_kept_per_exclusion_until_the_input_changes(monkeypatch):
+    builds = []
+    real_build = report_cache.build_report
+
+    def counting_build(data_in, excluded=frozenset()):
+        builds.append(excluded)
+        return real_build(data_in, excluded)
+
+    monkeypatch.setattr(report_cache, "CACHE", report_cache.ReportCache())
+    monkeypatch.setattr(report_cache, "load", lambda portfolio_id, with_live=True: data("p"))
+    monkeypatch.setattr(report_cache, "build_report", counting_build)
+    first = report_cache.report_for(1, frozenset({5}))
+    assert report_cache.report_for(1, frozenset({5})) is first  # summary, cards and figure share it
+    report_cache.report_for(1)
+    assert builds == [frozenset({5}), frozenset()]
+    report_cache.refresh(1, with_live=True)  # a new input: the kept reports no longer apply
+    assert report_cache.report_for(1, frozenset({5})) is not first
+    for n in range(report_cache.REPORTS_KEPT + 1):
+        report_cache.report_for(1, frozenset({n}))
+    assert report_cache.report_for(1, frozenset({0})) is not None

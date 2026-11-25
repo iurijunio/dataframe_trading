@@ -165,9 +165,9 @@ def test_combined_card_first_with_simulated_chip_and_restore_only_when_excluded(
     plain = cards.render(build_report(data))
     # the restore bar is always first (a callback listens to it) and hidden until something is excluded
     assert texts.COMBINED_NAME in text_of(plain[1]) and texts.SIMULATED not in text_of(plain)
-    assert with_id(plain[0], ids.RESTORE) and plain[0].style == {"display": "none"}
+    assert with_id(plain[0], ids.RESTORE) and "pv2-hide" in plain[0].className
     excluded = cards.render(build_report(data, frozenset({2})))
-    assert with_id(excluded[0], ids.RESTORE) and excluded[0].style is None
+    assert with_id(excluded[0], ids.RESTORE) and "pv2-hide" not in excluded[0].className
     assert texts.SIMULATED in text_of(excluded)
     assert with_id(cards.render(None), ids.RESTORE)
     off = card_of(excluded, 2)
@@ -186,8 +186,9 @@ def test_sparkline_is_a_light_svg_image():
     report = build_report(portfolio([member(1), member(2)], currency="USD"), frozenset({2}))
     children = cards.render(report)
     sparks = [c for c in walk(card_of(children, 1)) if isinstance(c, html.Img)]
-    assert len(sparks) == 1 and sparks[0].src.startswith("data:image/svg+xml")
-    excluded = [c for c in walk(card_of(children, 2)) if isinstance(c, html.Img)][0]
+    # both looks are drawn (the CSS shows one by the card's class): coloured, then greyed
+    assert len(sparks) == 2 and all(s.src.startswith("data:image/svg+xml") for s in sparks)
+    excluded = [c for c in walk(card_of(children, 2)) if isinstance(c, html.Img)][1]
     assert "stroke-dasharray" in excluded.src
     assert "US$" in text_of(children)
 
@@ -210,7 +211,10 @@ def test_legend_has_one_chip_per_drawn_line():
     chips = legend.render(report, frozenset({"1"}))
     keys = [c.id["index"] for c in chips]
     assert keys == ["1", "combined"]
-    assert getattr(chips[0], "aria-pressed") == "false" and "pv2-off" in chips[0].className
+    # the eye shown follows aria-pressed (CSS); the browser flips it with the title from data-title-*
+    assert getattr(chips[0], "aria-pressed") == "false" and chips[0].title == texts.SHOW_LINE.format(name="m1")
+    assert getattr(chips[0], "data-title-shown") == texts.HIDE_LINE.format(name="m1")
+    assert getattr(chips[1], "data-title-hidden") == texts.SHOW_COMBINED and chips[1].title == texts.HIDE_COMBINED
 
 
 def test_panel_starts_hidden_with_every_wired_id():

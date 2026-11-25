@@ -2,11 +2,19 @@
 
 Phase 1 (`open_portfolio`) reads the history only and sets `STORE_OPEN`; `render_history` draws
 it at once. `STORE_OPEN` also starts phase 2 (`go_live`, the slow continuation), which sets
-`STORE_LIVE`; `render_update` then draws again with the live part. `render_update` also listens
-to exclusions, hidden lines, the picked card, the mode and the period. It does not listen to
-`STORE_OPEN`: Dash holds a callback while one of its inputs waits on a running callback, and
-`STORE_LIVE` waits on the slow phase 2, so `render_history` is a separate callback that never
-waits for the live load. Stores flow one way: select -> open -> live -> render.
+`STORE_LIVE`; `render_live` then draws again with the live part. They are two callbacks: Dash
+holds a callback while one of its inputs waits on a running callback, and `STORE_LIVE` waits on
+the slow phase 2, so `render_history` never waits for the live load. Stores flow one way:
+select -> open -> live -> render.
+
+Only these two redraw the whole screen (about a second in the browser: the cards hold
+pattern-matching ids). Everything else changes props in place: an exclusion, the mode and the
+period go through `redraw.py`; hidden lines and the picked card are applied in the browser
+(`browser.py`).
+
+The view stores are Inputs of both full redraws only as a guard: a change while a full redraw
+is in flight makes Dash drop that older answer, which would otherwise land after the in-place
+redraw and show the strategy switched on again. Fired by a view store, they stop at once.
 """
 
 from __future__ import annotations
@@ -21,6 +29,7 @@ from core import portfolio as registry
 from core import variantes
 from ui.portfolio import ids, report_cache, texts
 from ui.portfolio.figures import empty_figure
+from ui.portfolio.sections import cards
 from ui.portfolio.sections.chart import unit_options
 from ui.portfolio.sections.topbar import StrategyChoice, capital_label, strategy_label
 from ui.portfolio.view import ViewState, render
@@ -29,14 +38,19 @@ from ui.components.cartao import num
 log = logging.getLogger(__name__)
 
 SCREEN = (Output(ids.CARDS, "children"), Output(ids.KPIS, "children"),
-          Output(ids.LEGEND, "children"), Output(ids.CHART, "figure"))
+          Output(ids.LEGEND, "children"), Output(ids.STORE_FIGURE, "data"))
 
 
-def view_dependencies(kind) -> dict:
-    """The stores that shape the drawing, as Input or State (grouped: one callback argument)."""
-    return dict(excluded=kind(ids.STORE_EXCLUDED, "data"), hidden=kind(ids.STORE_HIDDEN, "data"),
-                highlighted=kind(ids.STORE_HIGHLIGHT, "data"), mode=kind(ids.MODE, "value"),
-                pick=kind(ids.STORE_RANGE, "data"))
+def view_inputs() -> dict:
+    """The stores that shape the drawing (grouped: one callback argument); see the guard above."""
+    return dict(excluded=Input(ids.STORE_EXCLUDED, "data"), hidden=Input(ids.STORE_HIDDEN, "data"),
+                highlighted=Input(ids.STORE_HIGHLIGHT, "data"), mode=Input(ids.MODE, "value"),
+                pick=Input(ids.STORE_RANGE, "data"))
+
+
+def fired_by(store: str, context) -> bool:
+    """True when `store` (STORE_OPEN or STORE_LIVE) fired the redraw, not a view store."""
+    return f"{store}.data" in context.triggered_prop_ids
 
 
 def opened(portfolio_id: int | None) -> dict:
@@ -90,15 +104,18 @@ def draw(open_data, view: dict) -> tuple:
         return render(portfolio_id, ViewState(**view))
     except Exception:
         log.exception("could not draw portfolio %s", portfolio_id)
-        return [], [], [], empty_figure(texts.DRAW_FAILED, portfolio_id)
+        # the empty column keeps the restore bar and combined slot that other callbacks write to
+        return cards.render(None), [], [], empty_figure(texts.DRAW_FAILED, portfolio_id).to_dict()
 
 
 def render_history(open_data, view: dict) -> tuple:
+    if not fired_by(ids.STORE_OPEN, ctx):
+        raise PreventUpdate
     return draw(open_data, view)
 
 
-def render_update(_live, view: dict, open_data) -> tuple:
-    if open_id(open_data) is None:
+def render_live(_live, view: dict, open_data) -> tuple:
+    if open_id(open_data) is None or not fired_by(ids.STORE_LIVE, ctx):
         raise PreventUpdate
     return draw(open_data, view)
 
@@ -128,12 +145,12 @@ def register(app) -> None:
     app.callback(Output(ids.STORE_LIVE, "data"), Output(ids.MESSAGE, "children", allow_duplicate=True),
                  Input(ids.STORE_OPEN, "data"), prevent_initial_call=True)(go_live)
     app.callback(output=list(SCREEN),
-                 inputs=dict(open_data=Input(ids.STORE_OPEN, "data"), view=view_dependencies(State)),
+                 inputs=dict(open_data=Input(ids.STORE_OPEN, "data"), view=view_inputs()),
                  prevent_initial_call=True)(render_history)
     app.callback(output=[Output(o.component_id, o.component_property, allow_duplicate=True) for o in SCREEN],
-                 inputs=dict(_live=Input(ids.STORE_LIVE, "data"), view=view_dependencies(Input),
+                 inputs=dict(_live=Input(ids.STORE_LIVE, "data"), view=view_inputs(),
                              open_data=State(ids.STORE_OPEN, "data")),
-                 prevent_initial_call=True)(render_update)
+                 prevent_initial_call=True)(render_live)
     app.callback(Output(ids.CAPITAL_INPUT, "value"), Output(ids.CAPITAL_LABEL, "children"),
                  Output(ids.ADD_SELECT, "options"), Output(ids.MODE, "options"),
                  Input(ids.STORE_OPEN, "data"), prevent_initial_call=True)(fill_topbar)

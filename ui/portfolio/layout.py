@@ -20,6 +20,7 @@ def stores() -> list:
         dcc.Store(id=ids.STORE_CHANGED, data=None),
         dcc.Store(id=ids.STORE_LIVE, data=None),
         dcc.Store(id=ids.STORE_RANGE, data=None),
+        dcc.Store(id=ids.STORE_FIGURE, data=None),
         dcc.ConfirmDialog(id=ids.REMOVE_CONFIRM, message=""),
     ]
 

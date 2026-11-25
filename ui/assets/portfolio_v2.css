@@ -79,12 +79,14 @@
 /* ---- cards column */
 #pv2-panel .pv2-left-h{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:4px;
   position:sticky;top:0;background:var(--ground);padding:2px 0 6px;z-index:2;}
+#pv2-panel .pv2-left-h.pv2-hide{display:none;}
 #pv2-panel .pv2-left-h .pv2-icbtn:hover{color:var(--accent);border-color:var(--accent-dim);}
 #pv2-panel .pv2-scard{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--c);
   border-radius:var(--r);padding:10px 13px 11px;margin-bottom:10px;cursor:pointer;}
 #pv2-panel .pv2-scard:hover{border-color:#34343a;border-left-color:var(--c);}
-#pv2-panel .pv2-scard.pv2-sel{box-shadow:0 0 0 1px var(--c),0 0 18px -5px var(--c);background:var(--surface-2);}
+#pv2-panel .pv2-scard.pv2-sel,#pv2-panel .pv2-comb-slot.pv2-sel>.pv2-scard{box-shadow:0 0 0 1px var(--c),0 0 18px -5px var(--c);background:var(--surface-2);}
 #pv2-panel .pv2-scard.pv2-comb{background:linear-gradient(180deg,rgba(255,201,60,.06),var(--surface));}
+#pv2-panel .pv2-scard.pv2-excl .pv2-if-in,#pv2-panel .pv2-scard:not(.pv2-excl) .pv2-if-out{display:none;}
 #pv2-panel .pv2-scard.pv2-excl{opacity:.55;filter:saturate(.2);border-left-color:#5A5A62;}
 #pv2-panel .pv2-scard.pv2-off{opacity:.7;cursor:default;border-left-color:#5A5A62;}
 #pv2-panel .pv2-scard-h{display:flex;align-items:center;gap:8px;}
@@ -188,7 +190,9 @@
   cursor:pointer;flex:0 0 auto;white-space:nowrap;}
 #pv2-panel .pv2-chipbtn i{width:12px;height:3px;border-radius:2px;display:inline-block;}
 #pv2-panel .pv2-chipbtn.pv2-comb i{background:linear-gradient(90deg,#E7E7EA 45%,var(--warn) 45%);height:4px;}
-#pv2-panel .pv2-chipbtn.pv2-off{opacity:.5;text-decoration:line-through;}
+#pv2-panel .pv2-chipbtn[aria-pressed="false"]{opacity:.5;text-decoration:line-through;}
+#pv2-panel .pv2-chipbtn[aria-pressed="true"] .pv2-ic-eyeoff,
+#pv2-panel .pv2-chipbtn[aria-pressed="false"] .pv2-ic-eye{display:none;}
 #pv2-panel .pv2-chipbtn.pv2-excl{border-style:dashed;}
 #pv2-panel .pv2-chipbtn:hover{border-color:#3a3a40;}
 #pv2-panel .pv2-chart-key{display:flex;gap:14px;align-items:center;font-size:11px;color:var(--muted);

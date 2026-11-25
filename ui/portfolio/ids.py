@@ -23,6 +23,8 @@ ADD_BUTTON = "pv2-add"
 KPIS = "pv2-kpis"
 CARDS = "pv2-cards"
 RESTORE = "pv2-restore"
+RESTORE_BAR = "pv2-restore-bar"  # holds RESTORE; shown only while something is excluded
+COMBINED_SLOT = "pv2-combined"  # holds the combined card, redrawn alone when an exclusion changes
 REMOVE_CONFIRM = "pv2-remove-confirm"
 
 # Chart panel
@@ -43,12 +45,15 @@ STORE_REMOVING = "pv2-removing"  # variant id waiting for the remove confirmatio
 STORE_CHANGED = "pv2-changed"  # members or capital changed: reload the portfolio
 STORE_LIVE = "pv2-live"  # the live (second) load finished: render again with it
 STORE_RANGE = "pv2-period"  # chart period picked by the pills: {"key", "rev"}
+STORE_FIGURE = "pv2-figure"  # the figure as drawn by the server; the browser restyles it into CHART
 
 # Pattern-matching id types (one component per strategy)
 INCLUDE_TYPE = "pv2-include"
 REMOVE_TYPE = "pv2-remove"
-CARD_TYPE = "pv2-card"
 LEGEND_CHIP_TYPE = "pv2-legend-chip"
+# A strategy card itself: picking and excluding only change its className, in the browser.
+# The cards are drawn once per load: redrawing them costs about a second in this app.
+CARD_BOX_TYPE = "pv2-card-box"
 
 
 def include_switch(variant_id: int) -> dict:
@@ -59,9 +64,8 @@ def remove_button(variant_id: int) -> dict:
     return {"type": REMOVE_TYPE, "index": variant_id}
 
 
-def card(variant_id: int | str) -> dict:
-    """Pick button of a card; the combined card uses the chart's combined line key."""
-    return {"type": CARD_TYPE, "index": variant_id}
+def card_box(variant_id: int) -> dict:
+    return {"type": CARD_BOX_TYPE, "index": variant_id}
 
 
 def legend_chip(line_key: str) -> dict:

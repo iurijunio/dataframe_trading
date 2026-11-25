@@ -99,8 +99,15 @@ def drawing(curve: Curve | None, span: TimeSpan | None, look: SparkLook) -> str:
     return under + path(point, range(cut + 1), history_attrs) + over
 
 
-def sparkline(curve: Curve | None, span: TimeSpan | None, look: SparkLook) -> html.Img:
+def spark_src(curve: Curve | None, span: TimeSpan | None, look: SparkLook) -> str:
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {HEIGHT}" '
            f'preserveAspectRatio="none">{drawing(curve, span, look)}</svg>')
-    return html.Img(src="data:image/svg+xml;utf8," + quote(svg), className="pv2-spark", alt="",
-                    **{"aria-hidden": "true"})
+    return "data:image/svg+xml;utf8," + quote(svg)
+
+
+def spark_image(src: str, classes: str = "") -> html.Img:
+    return html.Img(src=src, className=f"pv2-spark {classes}".strip(), alt="", **{"aria-hidden": "true"})
+
+
+def sparkline(curve: Curve | None, span: TimeSpan | None, look: SparkLook) -> html.Img:
+    return spark_image(spark_src(curve, span, look))

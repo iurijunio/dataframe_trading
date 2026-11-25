@@ -10,6 +10,7 @@ import dash
 import pytest
 from dash import no_update
 from dash.exceptions import PreventUpdate
+from plotly import graph_objects
 
 from core import db_manager, variantes
 from core.portfolio.analysis.contracts import LiveStatus
@@ -39,6 +40,8 @@ def fns(banco, monkeypatch):  # noqa: F811 - the fixture imported above
     portfolio_callbacks.register(app)
     found = {}
     for cb in app.callback_map.values():
+        if "callback" not in cb:
+            continue  # a browser (clientside) callback has no Python function
         func = cb["callback"]
         found[func.__name__] = getattr(func, "__wrapped__", func)
     return found
@@ -79,6 +82,7 @@ def open_it(fns, monkeypatch, pid) -> dict:
 def test_second_phase_fills_live(fns, two_members, monkeypatch):
     pid, *_ = two_members
     opened = open_it(fns, monkeypatch, pid)
+    fire(monkeypatch, select, ids.STORE_OPEN, opened, props=[f"{ids.STORE_OPEN}.data"])
     cards, _kpis, _legend, _figure = fns["render_history"](opened, view())
     pending = texts.LIVE_STATUS[LiveStatus.PENDING]
     assert pending in text_of(cards)
@@ -86,7 +90,8 @@ def test_second_phase_fills_live(fns, two_members, monkeypatch):
 
     live, _message = fns["go_live"](opened)
     assert live["portfolio_id"] == pid and report_cache.CACHE.get(pid).with_live is True
-    cards, *_ = fns["render_update"](live, view(), opened)
+    fire(monkeypatch, select, ids.STORE_LIVE, live, props=[f"{ids.STORE_LIVE}.data"])
+    cards, *_ = fns["render_live"](live, view(), opened)
     assert pending not in text_of(cards)
 
 
@@ -103,9 +108,11 @@ def test_exclude_does_not_touch_registry(fns, two_members, monkeypatch):
         raise AssertionError("excluding must not read the database")
 
     monkeypatch.setattr(report_cache, "load", no_database)
-    cards, kpis_strip, _legend, figure = fns["render_update"](None, view(excluded=excluded), opened)
-    assert texts.EXCLUDED in text_of(cards)
-    assert any(t.meta["part"] == "excluded" for t in figure.data)
+    kpis_strip, combined, restore = fns["redraw_summary"](excluded, opened, None)
+    assert "pv2-hide" not in restore
+    figure = fns["redraw_figure"](excluded, "pct", None, opened)
+    assert texts.SIMULATED in text_of(combined) and text_of(kpis_strip)
+    assert any(t["meta"]["part"] == "excluded" for t in figure["data"])
     assert registry.membros(pid) == before
     with db_manager.connect(read_only=True) as con:
         assert con.execute("SELECT count(*) FROM portfolio_membros WHERE ligada").fetchone()[0] == 2
@@ -132,7 +139,7 @@ def test_range_pill_sets_the_period_and_resets_the_pills(fns, two_members, monke
     fire(monkeypatch, chart, ids.RANGE, "1y")
     pick, pills = fns["pick_range"]("1y", None, None)
     assert pick == {"key": "1y", "rev": 1} and pills is None
-    *_, figure = fns["render_update"](None, view(pick=pick), opened)
+    figure = graph_objects.Figure(fns["redraw_figure"]({}, "pct", pick, opened))
     start, end = (datetime.fromisoformat(str(edge)) for edge in figure.layout.xaxis.range)
     assert end - start == timedelta(days=365)
     assert figure.layout.uirevision == f"{pid}:1"
@@ -145,7 +152,7 @@ def test_range_pill_sets_the_period_and_resets_the_pills(fns, two_members, monke
     fire(monkeypatch, chart, ids.ZOOM_RESET, 1)
     again, _ = fns["pick_range"](None, 1, pick)
     assert again == {"key": "all", "rev": 2}
-    *_, figure = fns["render_update"](None, view(pick=again), opened)
+    figure = graph_objects.Figure(fns["redraw_figure"]({}, "pct", again, opened))
     assert figure.layout.xaxis.range is None and figure.layout.uirevision == f"{pid}:2"
 
 
@@ -201,9 +208,11 @@ def test_a_drawing_failure_says_so(fns, two_members, monkeypatch):
         raise RuntimeError("boom")
 
     monkeypatch.setattr(select, "render", broken)
-    cards, kpis_strip, legend_chips, figure = fns["render_update"](None, view(), opened)
-    assert (cards, kpis_strip, legend_chips) == ([], [], [])
-    assert figure.layout.annotations[0].text == texts.DRAW_FAILED
+    fire(monkeypatch, select, ids.STORE_LIVE, None, props=[f"{ids.STORE_LIVE}.data"])
+    cards, kpis_strip, legend_chips, figure = fns["render_live"](None, view(), opened)
+    assert (kpis_strip, legend_chips) == ([], [])
+    assert {getattr(c, "id", None) for c in cards} == {ids.RESTORE_BAR, ids.COMBINED_SLOT}  # still there
+    assert figure["layout"]["annotations"][0]["text"] == texts.DRAW_FAILED
 
 
 def test_remove_asks_first_then_removes(fns, two_members, monkeypatch):
@@ -229,18 +238,13 @@ def test_create_selects_the_new_portfolio(fns, monkeypatch):
     assert message == texts.NAME_REQUIRED
 
 
-def test_legend_eye_and_card_pick_only_on_real_clicks(fns, monkeypatch):
+def test_legend_eye_only_on_real_clicks(fns, monkeypatch):
     fire(monkeypatch, chart, ids.legend_chip("combined"), 0)
     with pytest.raises(PreventUpdate):
         fns["toggle_line"]([0], {}, {"portfolio_id": 1})
     fire(monkeypatch, chart, ids.legend_chip("combined"), 1)
     hidden = fns["toggle_line"]([1], {"1": ["7"], "2": ["9"]}, {"portfolio_id": 1})
     assert hidden == {"1": ["7", "combined"], "2": ["9"]}  # per portfolio, like the exclusions
-    fire(monkeypatch, chart, ids.card(7), 1)
-    assert fns["pick_card"]([1], None) == 7
-    assert fns["pick_card"]([2], 7) is None
-    fire(monkeypatch, chart, ids.card("combined"), 1)
-    assert fns["pick_card"]([1], 7) is None
 
 
 def test_topbar_follows_the_portfolio_currency(fns, monkeypatch):
