@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import dash
 import pytest
+from dash import no_update
 from dash.exceptions import PreventUpdate
 
 from core import db_manager, variantes
@@ -63,7 +64,7 @@ def text_of(component) -> str:
 
 
 def view(**changes) -> dict:
-    base = dict(excluded={}, hidden=[], highlighted=None, mode="pct", pick=None)
+    base = dict(excluded={}, hidden={}, highlighted=None, mode="pct", pick=None)
     base.update(changes)
     return base
 
@@ -148,18 +149,24 @@ def test_range_pill_sets_the_period_and_resets_the_pills(fns, two_members, monke
     assert figure.layout.xaxis.range is None and figure.layout.uirevision == f"{pid}:2"
 
 
-def test_mixed_currency_shows_the_exception_message(fns, two_members, monkeypatch):
+def test_mixed_currency_message_names_strategies_not_variants(fns, two_members, monkeypatch):
     pid, first, second = two_members
     mes = variantes.criar("mes", "rompimento_canal")
     seed_active_plan(mes, 30, symbol="MES")
     form = dict(portfolio_id=pid, add=mes, capital="10.000,00", removing=None)
     fire(monkeypatch, members, ids.ADD_BUTTON, 1)
+    open_it(fns, monkeypatch, pid)
     changed, message, picked = fns["change_members"]((1, None, 0), form)
-    with pytest.raises(registry.MoedaMista) as refused:
-        registry.adicionar_variante(pid, mes)
-    assert message == str(refused.value) and "variantes de moedas" in message
+    assert message == texts.MIXED_CURRENCY.format(currencies="R$ e US$")
+    assert "estratégias" in message and "variante" not in message
     assert [m["variante_id"] for m in registry.membros(pid)] == [first, second]
-    assert changed["portfolio_id"] == pid and picked is None
+    # nothing was saved: no reload, and the cached portfolio stays
+    assert changed is no_update and picked is no_update and report_cache.CACHE.get(pid) is not None
+
+
+def test_mixed_currency_text_lists_every_symbol():
+    assert texts.mixed_currency(["USD", "BRL"]) == texts.MIXED_CURRENCY.format(currencies="R$ e US$")
+    assert texts.mixed_currency(["BRL", "EUR", "USD"]).count(", ") == 1
 
 
 def test_save_capital_reads_pt_br_and_invalidates(fns, two_members, monkeypatch):
@@ -171,8 +178,32 @@ def test_save_capital_reads_pt_br_and_invalidates(fns, two_members, monkeypatch)
     assert message == texts.CAPITAL_SAVED and report_cache.CACHE.get(pid) is None
     row = next(r for r in registry.listar() if r["portfolio_id"] == pid)
     assert row["capital"] == 25_000.5
-    _changed, message, _picked = fns["change_members"]((0, None, 2), {**form, "capital": "-3"})
+    open_it(fns, monkeypatch, pid)
+    changed, message, _picked = fns["change_members"]((0, None, 2), {**form, "capital": "-3"})
     assert message == texts.CAPITAL_INVALID
+    assert changed is no_update and report_cache.CACHE.get(pid) is not None
+
+
+def test_add_without_a_strategy_picked_saves_nothing(fns, two_members, monkeypatch):
+    pid, *_ = two_members
+    open_it(fns, monkeypatch, pid)
+    fire(monkeypatch, members, ids.ADD_BUTTON, 1)
+    form = dict(portfolio_id=pid, add=None, capital="", removing=None)
+    changed, message, _picked = fns["change_members"]((1, None, 0), form)
+    assert changed is no_update and message == [] and report_cache.CACHE.get(pid) is not None
+
+
+def test_a_drawing_failure_says_so(fns, two_members, monkeypatch):
+    pid, *_ = two_members
+    opened = open_it(fns, monkeypatch, pid)
+
+    def broken(*_args, **_kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(select, "render", broken)
+    cards, kpis_strip, legend_chips, figure = fns["render_update"](None, view(), opened)
+    assert (cards, kpis_strip, legend_chips) == ([], [], [])
+    assert figure.layout.annotations[0].text == texts.DRAW_FAILED
 
 
 def test_remove_asks_first_then_removes(fns, two_members, monkeypatch):
@@ -201,9 +232,10 @@ def test_create_selects_the_new_portfolio(fns, monkeypatch):
 def test_legend_eye_and_card_pick_only_on_real_clicks(fns, monkeypatch):
     fire(monkeypatch, chart, ids.legend_chip("combined"), 0)
     with pytest.raises(PreventUpdate):
-        fns["toggle_line"]([0], [])
+        fns["toggle_line"]([0], {}, {"portfolio_id": 1})
     fire(monkeypatch, chart, ids.legend_chip("combined"), 1)
-    assert fns["toggle_line"]([1], ["7"]) == ["7", "combined"]
+    hidden = fns["toggle_line"]([1], {"1": ["7"], "2": ["9"]}, {"portfolio_id": 1})
+    assert hidden == {"1": ["7", "combined"], "2": ["9"]}  # per portfolio, like the exclusions
     fire(monkeypatch, chart, ids.card(7), 1)
     assert fns["pick_card"]([1], None) == 7
     assert fns["pick_card"]([2], 7) is None

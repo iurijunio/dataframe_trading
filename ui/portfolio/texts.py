@@ -7,6 +7,7 @@ On screen a member is called a strategy, never a variant. Templates take
 from __future__ import annotations
 
 from core.portfolio.analysis.contracts import LiveStatus, MemberState, NoticeCode
+from ui.components.cartao import simbolo_moeda
 
 # ---- top bar
 PORTFOLIO = "Portfólio"
@@ -32,6 +33,11 @@ CAPITAL_INVALID = "Capital inválido: digite um valor positivo."
 REMOVE_BLOCKED = "Desligue o portfólio antes de remover uma estratégia."
 SAVE_FAILED = "Não deu para gravar agora. Tente de novo."
 LOAD_FAILED = "Não deu para ler o portfólio. Tente de novo."
+DRAW_FAILED = "Não deu para desenhar o portfólio. Tente de novo."
+MIXED_CURRENCY = (
+    "O portfólio mistura {currencies}: estratégias de moedas diferentes "
+    "não podem ficar no mesmo portfólio."
+)
 
 # ---- KPI strip (combined portfolio)
 KPIS_ARIA = "Portfólio combinado"
@@ -163,6 +169,13 @@ CHART_EMPTY_NO_MEMBERS = "Adicione uma estratégia ao portfólio para ver a curv
 CHART_EMPTY_NO_TRADES = "Nenhuma estratégia com plano ativo e trades no walk-forward."
 CHART_EMPTY_NONE_INCLUDED = NONE_INCLUDED
 CHART_EMPTY_ALL_HIDDEN = "Todas as linhas estão ocultas. Ligue uma na legenda."
+
+
+def mixed_currency(currencies) -> str:
+    """MoedaMista on screen, from its currency codes: "R$ e US$", "R$, € e US$"."""
+    symbols = [simbolo_moeda(c) for c in sorted(currencies)]
+    listed = ", ".join(symbols[:-1]) + " e " + symbols[-1] if len(symbols) > 1 else "".join(symbols)
+    return MIXED_CURRENCY.format(currencies=listed)
 
 
 def notice_text(code: NoticeCode, member: str | None) -> str:

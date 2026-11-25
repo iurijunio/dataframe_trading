@@ -14,7 +14,7 @@ from ui.portfolio.sections import cards, chart, kpis, topbar
 
 def stores() -> list:
     return [
-        dcc.Store(id=ids.STORE_HIDDEN, data=[]),
+        dcc.Store(id=ids.STORE_HIDDEN, data={}),
         dcc.Store(id=ids.STORE_HIGHLIGHT, data=None),
         dcc.Store(id=ids.STORE_REMOVING, data=None),
         dcc.Store(id=ids.STORE_CHANGED, data=None),

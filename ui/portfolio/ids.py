@@ -37,7 +37,7 @@ LEGEND = "pv2-legend"
 # Stores
 STORE_EXCLUDED = "pv2-excluded"  # variant ids switched off in this analysis only
 STORE_OPEN = "pv2-open"  # portfolio id on screen; its change starts the live (second) load
-STORE_HIDDEN = "pv2-hidden"  # chart line keys hidden by the legend eyes
+STORE_HIDDEN = "pv2-hidden"  # chart line keys hidden by the legend eyes, per portfolio
 STORE_HIGHLIGHT = "pv2-highlight"  # variant id of the card picked, or None
 STORE_REMOVING = "pv2-removing"  # variant id waiting for the remove confirmation
 STORE_CHANGED = "pv2-changed"  # members or capital changed: reload the portfolio

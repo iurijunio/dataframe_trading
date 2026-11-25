@@ -20,6 +20,7 @@ from dash.exceptions import PreventUpdate
 from core import portfolio as registry
 from core import variantes
 from ui.portfolio import ids, report_cache, texts
+from ui.portfolio.figures import empty_figure
 from ui.portfolio.sections.chart import unit_options
 from ui.portfolio.sections.topbar import StrategyChoice, capital_label, strategy_label
 from ui.portfolio.view import ViewState, render
@@ -59,7 +60,7 @@ def open_portfolio(portfolio_id, _changed) -> tuple:
     try:
         report_cache.refresh(portfolio_id, with_live=False)
     except registry.MoedaMista as error:
-        return opened(None), messages([str(error)])
+        return opened(None), messages([texts.mixed_currency(error.moedas)])
     except Exception:
         log.exception("could not read portfolio %s", portfolio_id)
         return opened(None), messages([texts.LOAD_FAILED])
@@ -73,7 +74,7 @@ def go_live(open_data) -> tuple:
     try:
         entry = report_cache.refresh(portfolio_id, with_live=True)
     except registry.MoedaMista as error:
-        return no_update, messages([str(error)])
+        return no_update, messages([texts.mixed_currency(error.moedas)])
     except Exception:
         log.exception("could not read the live part of portfolio %s", portfolio_id)
         return no_update, messages([texts.LOAD_FAILED])
@@ -89,7 +90,7 @@ def draw(open_data, view: dict) -> tuple:
         return render(portfolio_id, ViewState(**view))
     except Exception:
         log.exception("could not draw portfolio %s", portfolio_id)
-        return render(None, ViewState())
+        return [], [], [], empty_figure(texts.DRAW_FAILED, portfolio_id)
 
 
 def render_history(open_data, view: dict) -> tuple:

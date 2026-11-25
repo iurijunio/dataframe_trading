@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import time
+from dataclasses import dataclass
 
 from dash import ALL, Input, Output, State, ctx, no_update
 from dash.exceptions import PreventUpdate
@@ -66,36 +67,48 @@ def toggle_form(_clicks, _options, style) -> tuple:
     return (SHOWN, "true") if opening else (HIDDEN, "false")
 
 
-def add(portfolio_id: int, variant_id: int | None) -> str | None:
+@dataclass(frozen=True)
+class Outcome:
+    """What an action did: whether the registry changed (then the screen reloads) and what to say."""
+
+    saved: bool
+    message: str | None = None
+
+
+NOTHING = Outcome(saved=False)
+
+
+def add(portfolio_id: int, variant_id: int | None) -> Outcome:
     if variant_id is None:
-        return None
+        return NOTHING
     try:
         registry.adicionar_variante(portfolio_id, variant_id)
     except registry.MoedaMista as error:
-        return str(error)
-    return None
+        log.warning("portfolio %s: strategy %s refused, mixed currency", portfolio_id, variant_id)
+        return Outcome(saved=False, message=texts.mixed_currency(error.moedas))
+    return Outcome(saved=True)
 
 
-def remove(portfolio_id: int, variant_id: int | None) -> str | None:
+def remove(portfolio_id: int, variant_id: int | None) -> Outcome:
     if variant_id is None:
-        return None
+        return NOTHING
     try:
         registry.remover_variante(portfolio_id, variant_id)
     except ValueError:
         log.warning("removal of %s refused: portfolio %s is on", variant_id, portfolio_id)
-        return texts.REMOVE_BLOCKED
-    return None
+        return Outcome(saved=False, message=texts.REMOVE_BLOCKED)
+    return Outcome(saved=True)
 
 
-def save_capital(portfolio_id: int, typed: str | None) -> str:
+def save_capital(portfolio_id: int, typed: str | None) -> Outcome:
     capital = parse_capital(typed)
     if capital is None:
-        return texts.CAPITAL_INVALID
+        return Outcome(saved=False, message=texts.CAPITAL_INVALID)
     registry.definir_capital(portfolio_id, capital)
-    return texts.CAPITAL_SAVED
+    return Outcome(saved=True, message=texts.CAPITAL_SAVED)
 
 
-def apply(trigger, portfolio_id: int, form: dict) -> str | None:
+def apply(trigger, portfolio_id: int, form: dict) -> Outcome:
     if trigger == ids.ADD_BUTTON:
         return add(portfolio_id, form["add"])
     if trigger == ids.REMOVE_CONFIRM:
@@ -104,21 +117,23 @@ def apply(trigger, portfolio_id: int, form: dict) -> str | None:
 
 
 def change_members(clicks: tuple, form: dict) -> tuple:
-    """Add (ADD_BUTTON), remove (confirmed), save capital; any failure ends as a message."""
+    """Add (ADD_BUTTON), remove (confirmed), save capital; reload only when the registry changed."""
     del clicks  # the trigger says which one fired
     portfolio_id = form["portfolio_id"]
     if portfolio_id is None or not clicked(ctx):
         raise PreventUpdate
     trigger = ctx.triggered_id
     try:
-        message = apply(trigger, portfolio_id, form)
+        outcome = apply(trigger, portfolio_id, form)
     except Exception:
         log.exception("portfolio %s: %s failed", portfolio_id, trigger)
-        message = texts.SAVE_FAILED
+        outcome = Outcome(saved=True, message=texts.SAVE_FAILED)  # state unknown: reload to show the truth
+    message = [] if outcome.message is None else outcome.message
+    if not outcome.saved:
+        return no_update, message, no_update
     report_cache.invalidate(portfolio_id)
     changed = {"portfolio_id": portfolio_id, "nonce": time.time_ns()}
-    picked = None if trigger == ids.ADD_BUTTON else no_update
-    return changed, [] if message is None else message, picked
+    return changed, message, None if trigger == ids.ADD_BUTTON else no_update
 
 
 def ask_remove(_clicks, portfolio_id) -> tuple:

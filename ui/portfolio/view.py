@@ -18,7 +18,7 @@ class ViewState:
     """The browser stores that shape the drawing (raw values as Dash hands them over)."""
 
     excluded: dict | None = None  # {str(portfolio_id): [variant ids]}
-    hidden: list | None = None  # legend line keys
+    hidden: dict | None = None  # {str(portfolio_id): [legend line keys]}
     highlighted: int | str | None = None  # variant id of the picked card
     mode: str | None = "pct"
     pick: dict | None = None  # chart_range pick {"key", "rev"}
@@ -26,6 +26,10 @@ class ViewState:
 
 def excluded_of(excluded: dict | None, portfolio_id: int) -> frozenset[int]:
     return frozenset(int(v) for v in (excluded or {}).get(str(portfolio_id), []))
+
+
+def hidden_of(hidden: dict | None, portfolio_id: int) -> frozenset[str]:
+    return frozenset(str(k) for k in (hidden or {}).get(str(portfolio_id), []))
 
 
 def highlighted_of(report: PortfolioReport, picked: int | str | None) -> int | None:
@@ -36,7 +40,7 @@ def highlighted_of(report: PortfolioReport, picked: int | str | None) -> int | N
 
 def figure(report: PortfolioReport, state: ViewState, highlighted: int | None):
     mode = state.mode if state.mode in figures.MODES else "pct"
-    fig = figures.equity_figure(report, mode, frozenset(state.hidden or ()), highlighted)
+    fig = figures.equity_figure(report, mode, hidden_of(state.hidden, report.portfolio_id), highlighted)
     chart_range.apply(fig, report, state.pick)
     return fig
 
@@ -48,4 +52,4 @@ def render(portfolio_id: int | None, state: ViewState) -> tuple:
     report = report_cache.report_for(portfolio_id, excluded_of(state.excluded, portfolio_id))
     highlighted = highlighted_of(report, state.highlighted)
     return (cards.render(report, highlighted), kpis.render(report),
-            legend.render(report, frozenset(state.hidden or ())), figure(report, state, highlighted))
+            legend.render(report, hidden_of(state.hidden, portfolio_id)), figure(report, state, highlighted))

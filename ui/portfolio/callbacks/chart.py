@@ -49,12 +49,14 @@ def zoom_label(relayout, pick, open_data, excluded) -> str:
     return chart_range.window_text(chart_range.window(report, pick.get("key")))
 
 
-def toggle_line(_clicks, hidden) -> list:
-    if not clicked(ctx):
+def toggle_line(_clicks, hidden, open_data) -> dict:
+    """Hidden lines are kept per portfolio ({str(portfolio_id): [line keys]}), like the exclusions."""
+    portfolio_id = open_id(open_data)
+    if portfolio_id is None or not clicked(ctx):
         raise PreventUpdate
-    key = ctx.triggered_id["index"]
-    current = set(hidden or [])
-    return sorted(current ^ {key})
+    key = str(portfolio_id)
+    current = set((hidden or {}).get(key, []))
+    return {**(hidden or {}), key: sorted(current ^ {ctx.triggered_id["index"]})}
 
 
 def pick_card(_clicks, highlighted):
@@ -77,7 +79,8 @@ def register(app) -> None:
                  prevent_initial_call=True)(zoom_label)
     app.callback(Output(ids.STORE_HIDDEN, "data"),
                  Input({"type": ids.LEGEND_CHIP_TYPE, "index": ALL}, "n_clicks"),
-                 State(ids.STORE_HIDDEN, "data"), prevent_initial_call=True)(toggle_line)
+                 State(ids.STORE_HIDDEN, "data"), State(ids.STORE_OPEN, "data"),
+                 prevent_initial_call=True)(toggle_line)
     app.callback(Output(ids.STORE_HIGHLIGHT, "data"),
                  Input({"type": ids.CARD_TYPE, "index": ALL}, "n_clicks"),
                  State(ids.STORE_HIGHLIGHT, "data"), prevent_initial_call=True)(pick_card)
