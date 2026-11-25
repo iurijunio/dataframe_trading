@@ -14,11 +14,11 @@ from datetime import date, datetime
 
 import numpy as np
 
-from . import ativo as _ativo
-from . import db_manager as db
-from . import diario
-from . import plano as _plano
-from . import variantes as V
+from .. import ativo as _ativo
+from .. import db_manager as db
+from .. import diario
+from .. import plano as _plano
+from .. import variantes as V
 
 _MIN_DIAS_COMUNS = 20
 _N_SIMULACOES = 2000
@@ -342,7 +342,7 @@ def _capital_do_membro(m: dict) -> tuple[float | None, str | None]:
     """(capital, aviso) - aviso vem preenchido quando não há capital pra
     usar como ponto de partida (sem plano ativo, ou plano sem capital
     gravado)."""
-    from . import plano as PL
+    from .. import plano as PL
 
     if m["sem_plano_ativo"]:
         return None, f"{m['nome']}: sem plano ativo"
@@ -442,7 +442,7 @@ def resumo(portfolio_id: int) -> dict | None:
     `None` quando não há trade nenhum pra medir, ou quando o capital do
     portfólio ainda não foi definido - sem ele, drawdown %, Sharpe etc.
     não têm uma base de verdade pra dividir."""
-    from . import metrics
+    from .. import metrics
 
     ms = membros(portfolio_id)
     _moeda_dos_membros(ms)
@@ -465,7 +465,7 @@ def resumo_membros(portfolio_id: int) -> dict[str, dict]:
     e do portfólio pra ver se compensa"). Só entram membros com plano
     ativo e pelo menos um trade OOS; os demais ficam de fora (mesmo
     critério de `curvas()`)."""
-    from . import metrics
+    from .. import metrics
 
     ms = membros(portfolio_id)
     _moeda_dos_membros(ms)
