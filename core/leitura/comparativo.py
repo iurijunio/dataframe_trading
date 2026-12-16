@@ -13,6 +13,9 @@ from .demo_resumo import _pregoes_demo, nomes
 
 
 # ------------------------------------------------------------ comparativo
+_PERDIDA = ("perdida", "recusada_perdida", "fora_do_ar", "nao_entrou")
+
+
 def _metricas(linhas) -> dict:
     """Médias por operação e por contrato de `(liquido, contratos, pontos)`.
 
@@ -103,6 +106,11 @@ def _custo_por_contrato(plano: dict) -> float:
             + float(perfil.emolumentos_por_contrato)) * 2
 
 
+def _chamados(pregoes: list, dias_do_plano: set) -> int:
+    """Calls for help in the sessions the plan in force traded."""
+    return sum(parte[2] for d, parte in pregoes if d in dias_do_plano)
+
+
 def _demo_do_comparativo(con, portfolio_id: int, dia: date,
                          planos: dict[int, dict], origem: str = "demo") -> dict | None:
     """A coluna Demo: o recorte do papel (plano em vigor de cada ligação,
@@ -118,7 +126,7 @@ def _demo_do_comparativo(con, portfolio_id: int, dia: date,
     if not pregoes:
         return None
     custos: dict[int, float] = {}
-    ops = []
+    ops, ops_por_dia = [], set()
     for d, parte in pregoes:
         for o in parte[1]:
             p = planos.get(o["ligacao_id"])
@@ -128,6 +136,7 @@ def _demo_do_comparativo(con, portfolio_id: int, dia: date,
             if vale is not None and d < vale:
                 continue
             ops.append((o, p))
+            ops_por_dia.add(d)
     linhas = []
     for o, p in ops:
         if o["situacao"] != "fechada" or o["resultado"] is None:
@@ -151,7 +160,9 @@ def _demo_do_comparativo(con, portfolio_id: int, dia: date,
                                          o["derrapagem_saida"])
                                if x is not None),
         atraso_ms=media(a for o, _ in ops for a in o.get("atrasos_ms") or []),
-        rejeitadas=sum(int(o.get("rejeitadas") or 0) for o, _ in ops))
+        rejeitadas=sum(int(o.get("rejeitadas") or 0) for o, _ in ops),
+        perdidas=sum(1 for o, _ in ops if o["situacao"] in _PERDIDA),
+        chamados=_chamados(pregoes, ops_por_dia))
     return m
 
 

@@ -1,0 +1,6 @@
+/* portfolio total row of the variants panel: soft tint in the account colour */
+#av-bloco-operacao .op-var-pf{margin:2px 0 4px;padding:7px 0;}
+#av-bloco-operacao .op-var-pf .op-var-v{font-weight:600;}
+.op-var-pf-real{background:rgba(251,191,36,.09);}
+.op-var-pf-demo{background:rgba(34,211,238,.09);}
+.op-var-pf-papel{background:rgba(167,139,250,.10);}

@@ -1,7 +1,6 @@
-"""Leitura: operações e comparativo da demo, situação do backtest e envio."""
+"""Leitura: operações da demo, situação do backtest e envio."""
 from __future__ import annotations
 
-import math
 from datetime import date
 
 from .. import db_manager as db
@@ -96,14 +95,6 @@ def operacoes_demo(con, portfolio_id: int, dia: date,
     return out
 
 
-def _fator_pontos(pontos: list[float]):
-    ganho = sum(p for p in pontos if p > 0)
-    perda = -sum(p for p in pontos if p < 0)
-    if perda > 0:
-        return ganho / perda
-    return math.inf if ganho > 0 else None
-
-
 # (banco, portfólio, dia, impressão do dia) -> o pedaço do comparativo
 # daquele pregão. Só pregão PASSADO: o de hoje ainda muda a cada volta. A
 # impressão (quantos eventos e operações, e o último cálculo do papel)
@@ -166,64 +157,6 @@ def _pregoes_demo(con, portfolio_id: int, dia: date, origem: str = "demo") -> li
                 _CACHE_DEMO_DIA[chave] = parte
         out.append((d, parte))
     return out
-
-
-def comparativo_demo(con, portfolio_id: int, *, dia: date | None = None,
-                     hoje: date | None = None, origem: str = "demo") -> dict:
-    """Papel × demo por contrato, nos mesmos pregões (spec ordens §8).
-
-    Entram os pregões em que alguma ligação do portfólio TENTOU operar na
-    demo (o ensaio com o Envio desligado não conta) e, em cada um, só as
-    ligações que tentaram: papel e demo olham as mesmas variantes nos
-    mesmos dias. Pontos por contrato; fator de lucro pelos pontos (o papel
-    tem custos do plano, a demo não — em pontos os dois comparam).
-    """
-    dia = dia or _hoje(hoje)
-    pregoes = _pregoes_demo(con, portfolio_id, dia, origem)
-    if not pregoes:
-        return {"pregoes": 0, "papel": None, "demo": None}
-    papel_pts: list[float] = []
-    demo_ops: list[dict] = []
-    chamados = 0
-    for _d, parte in pregoes:
-        papel_pts += parte[0]
-        demo_ops += parte[1]
-        chamados += parte[2]
-    fechadas = [o for o in demo_ops if o["situacao"] == "fechada"
-                and o["pontos"] is not None]
-    # por ponta: (além do plano, a do plano). O preço do papel já traz a
-    # derrapagem do plano; a absoluta da demo é a soma das duas
-    pontas = [(x, o["slippage_plano"]) for o in demo_ops
-              for x in (o["derrapagem_entrada"], o["derrapagem_saida"])
-              if x is not None]
-    com_plano = [(x, s) for x, s in pontas if s is not None]
-
-    def media(vs):
-        vs = list(vs)
-        return sum(vs) / len(vs) if vs else None
-    pts = [float(o["pontos"]) for o in fechadas]
-    return {
-        "pregoes": len(pregoes),
-        "papel": {"n": len(papel_pts),
-                  "pontos_por_operacao": media(papel_pts),
-                  "fator_lucro": _fator_pontos(papel_pts),
-                  # a que o plano supõe, nas mesmas pontas da demo
-                  "derrapagem": media(s for _, s in com_plano)},
-        "demo": {"n": len(fechadas),
-                 "pontos_por_operacao": media(pts),
-                 "fator_lucro": _fator_pontos(pts),
-                 "mesmo_minuto": sum(1 for o in demo_ops if o["mesmo_minuto"]),
-                 # absoluta = além do plano + a do plano
-                 "derrapagem": media(x + s for x, s in com_plano),
-                 "derrapagem_extra": media(x for x, _ in pontas),
-                 "perdidas": sum(1 for o in demo_ops if o["situacao"] in (
-                     "perdida", "recusada_perdida", "fora_do_ar", "nao_entrou")),
-                 "recusadas": sum(1 for o in demo_ops if o["recusas"]),
-                 # recusada e depois executada: a automação resolveu sozinha
-                 "resolvidas": sum(1 for o in demo_ops if o["recusas"]
-                                   and o["preco_entrada"] is not None),
-                 "chamados": chamados},
-    }
 
 
 def situacao_backtest(con, portfolio_id: int, dia: date) -> dict:

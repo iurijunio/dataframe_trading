@@ -212,9 +212,8 @@ def dados_demo(ops: list[dict], evs: list[dict], pid,
 
 
 def ler_ordens(pid) -> tuple:
-    """(operações da demo, selo papel = backtest, papel × demo, dados para
-    o pulso) do pregão que a tela mostra. O diário é outro callback: trocar
-    o filtro dele não refaz o selo nem o comparativo."""
+    """(operações da demo, dados para o pulso, operações da real) do pregão
+    que a tela mostra. O diário é outro callback."""
     estado = D.estado_captura()
     dia = D.dia_do_pregao(estado)
 
@@ -225,12 +224,10 @@ def ler_ordens(pid) -> tuple:
         comp = PL.comparativo(con, pid, dia=dia)
         comp_real = PL.comparativo(con, pid, dia=dia, origem="real")
         return (PL.operacoes_demo(con, pid, dia), PL.eventos_ordens(con, pid, dia),
-                PL.situacao_backtest(con, pid, dia),
-                PL.comparativo_demo(con, pid, dia=dia),
                 bool(real and real[0] is not None),
                 PL.operacoes_demo(con, pid, dia, origem="real"),
                 comp_real, comp, PL.resumo(con, pid, dia)["pior_momento"])
-    ops, evs, sit, cmp, tem_real, ops_real, comp_real, comp, pior = _ler(ler)
+    ops, evs, tem_real, ops_real, comp_real, comp, pior = _ler(ler)
     dados = dados_demo(ops, evs, pid, tem_real)
     # o que a tira de números precisa do banco: o realizado da real, os
     # totais desde o plano (demo e real) e o pior momento do dia
@@ -239,16 +236,11 @@ def ler_ordens(pid) -> tuple:
                  total_demo=(comp.get("demo") or {}).get("total"),
                  total_real=(comp_real.get("demo") or {}).get("total"),
                  pior=pior)
-    return (OR.operacoes_demo(ops), OR.selo_backtest(sit),
-            OR.tabela_papel_demo(cmp), dados,
+    return (OR.operacoes_demo(ops), dados,
             OR.operacoes_demo(ops_real, origem="real") if tem_real
             else OR._vazio("sem conta real neste portfólio",
                            "Sem conta real cadastrada no portfólio, a tabela "
-                           "fica vazia. Cadastre-a na tela Estratégias › Contas."),
-            OR.tabela_papel_demo(comp_real, "real") if tem_real
-            else OR._vazio("sem conta real neste portfólio",
-                           "Sem conta real cadastrada no portfólio não há o que "
-                           "comparar com o papel."))
+                           "fica vazia. Cadastre-a na tela Estratégias › Contas."))
 
 
 def ler_diario(pid, so_problemas: bool):

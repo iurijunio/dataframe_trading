@@ -11,6 +11,7 @@ from .. import ordens_panel as OR
 from ..cartao import dica, inteiro
 from ..icones import icone
 
+from .curvas import bloco_curvas
 from .base import CHART_CURVA
 from .variantes import _CHAVE, _botao
 from .situacao import _seg, _sep
@@ -151,42 +152,6 @@ def _sec_head(titulo, explica=None, *direita, classe="", ic=None):
                          className="panel-title av-sec-titulo")),
         *([html.Div(list(direita), className="pg-barra")] if direita else []),
     ], className=("av-sec-head op-head " + classe).strip())
-
-
-def _curva_papel_esperado():
-    """A curva Papel × esperado — mora na aba Avaliação."""
-    return html.Div([
-        OR.subtitulo("Papel × esperado", "Acumulado do papel desde o plano em "
-                     "vigor, contra a faixa que a Candidata prometeu. Bom: a "
-                     "linha verde entre os pontilhados (p10 e p90). Ruim: "
-                     "abaixo do p10 por vários pregões.",
-                     dcc.RadioItems(
-                         id="av-op-curva-modo", value="portfolio",
-                         className="pg-tf op-tfs",
-                         options=[{"label": "Portfólio",
-                                   "value": "portfolio"},
-                                  {"label": "Por variante",
-                                   "value": "variante"}]),
-                     dcc.Dropdown(id="av-op-curva-variante",
-                                  clearable=False, disabled=True,
-                                  className="dd op-dd-curva",
-                                  placeholder="variante…")),
-        html.P(id="av-op-curva-nota", className="op-curva-nota"),
-        html.Div(dash_tvlwc.Tvlwc(id="av-op-curva", series=[],
-                                  chartOptions=CHART_CURVA,
-                                  height="100%"),
-                 id="av-op-curva-caixa", className="op-curva"),
-        html.Div([
-            html.Span([html.I(className="op-traco",
-                              style={"borderColor": T.POS}), "papel"]),
-            html.Span([html.I(className="op-traco op-traco-ponto",
-                              style={"borderColor": "rgba(34,228,255,.55)"}),
-                       "faixa p10–p90 (por variante)"]),
-            html.Span([html.I(className="op-traco op-traco-tracejado",
-                              style={"borderColor": T.MUTED}),
-                       "mediana esperada"]),
-        ], className="op-curva-legenda"),
-    ], className="op-aval-curva")
 
 
 # as abas de baixo: (valor, rótulo, ícone)
@@ -393,7 +358,7 @@ def bloco():
             html.Div([
                 _aba_operacoes(),
                 _aba_diario(),
-                OR.avaliacao(None, None, curva=_curva_papel_esperado(),
+                OR.avaliacao(curva=bloco_curvas(CHART_CURVA),
                              comparativo=html.Div(id="av-op-comparativo",
                                                   className="op-cmp-caixa")),
             ], id="av-op-abas", className="op-abas-corpo op-aba-operacoes"),

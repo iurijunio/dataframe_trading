@@ -55,9 +55,10 @@ from .cb_operacao.montagem import (  # noqa: F401
     montar,
     serie_do_dia,
 )
-from .cb_operacao import tela, ordens
+from .cb_operacao import curvas, ordens, tela
 
 
 def register(app):
     tela.register(app)
     ordens.register(app)
+    curvas.register(app)

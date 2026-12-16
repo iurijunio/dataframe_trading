@@ -728,6 +728,7 @@ def test_curva_e_comparativo_usam_o_dia_da_tela(monkeypatch):
     # as operações e o total de cada conta, por variante (painel em partes)
     monkeypatch.setattr(PL, "operacoes_demo", lambda *a, **k: [])
     monkeypatch.setattr(PL, "total_por_ligacao", lambda *a, **k: {})
+    monkeypatch.setattr(PL, "situacao_backtest", lambda *a, **k: {})
     CO.montar(1, None, None, None)
     CO.ler_curva(1, None)
     CO.ler_curva(1, 1)
@@ -793,8 +794,8 @@ def test_abas_sempre_montadas_com_operacoes_aberta():
     dentro = {x.id for x in todos(corpo) if isinstance(getattr(x, "id", None), str)}
     assert {"av-op-ord-operacoes", "av-op-operacoes", "av-op-filtro",
             "av-op-alertas", "av-op-ord-diario", "av-op-ord-diario-filtro",
-            "av-op-comparativo", "av-op-curva", "av-op-ord-cmp",
-            "av-op-ord-selo", "av-op-ord-avaliacao"} <= dentro
+            "av-op-comparativo", "av-op-curva", "av-op-curva-real",
+            "av-op-curva-demo", "av-op-ord-avaliacao"} <= dentro
     assert not [x for x in todos(arvore) if type(x).__name__ in ("Tabs", "Tab")]
 
 
@@ -833,7 +834,7 @@ def test_variante_real_aparece_nas_duas_partes_com_pausa_so_na_real():
            "demo": {1: {"hoje": 20.0, "n": 1, "acerto": "1/1", "total": 80.0}}}
     arv = OP.cartoes_por_conta([v], None, est)
     partes = [textos(x) for x in arv if "op-var-parte" in classes(x)]
-    assert partes == ["REAL", "DEMO"]
+    assert partes == ["REAL", "DEMO", "PAPEL"]
     ids = _ids(arv)
     # pausar só na parte REAL (a variante está em real)
     assert ids.count({"type": "av-op-acao", "acao": "membro-desligar", "id": 1}) == 1
@@ -849,10 +850,46 @@ def test_variante_demo_so_na_parte_demo_com_pausa_la():
     v = _var(fase="demo")
     arv = OP.cartoes_por_conta([v], None, {"real": {}, "demo": {}})
     partes = [textos(x) for x in arv if "op-var-parte" in classes(x)]
-    assert partes == ["REAL", "DEMO"]
+    assert partes == ["REAL", "DEMO", "PAPEL"]
     ids = _ids(arv)
     assert ids.count({"type": "av-op-acao", "acao": "membro-desligar", "id": 1}) == 1
     assert {"type": "av-op-ctr-real", "id": 1} not in ids
+
+
+def _partes(arvore):
+    return [textos(x) for x in arvore if "op-var-parte" in classes(x)]
+
+
+def test_paper_part_lists_every_variant_with_its_paper_result():
+    v = _var(fase="real", hoje=77.0)
+    arv = OP.cartoes_por_conta([v], None, {"real": {}, "demo": {}})
+    assert _partes(arv) == ["REAL", "DEMO", "PAPEL"]
+    assert "+R$ 77" in textos(arv)
+
+
+def test_demo_part_is_hidden_when_demo_sending_is_off():
+    arv = OP.cartoes_por_conta([_var(fase="real")], None, {}, demo_on=False)
+    assert _partes(arv) == ["REAL", "PAPEL"]
+    ids = _ids(arv)
+    assert {"type": "av-op-ord-ctr", "id": 1} not in ids
+    assert ids.count({"type": "av-op-acao", "acao": "membro-desligar", "id": 1}) == 1
+
+
+def test_demo_variant_keeps_its_pause_when_demo_part_is_hidden():
+    arv = OP.cartoes_por_conta([_var(fase="demo")], None, {}, demo_on=False)
+    ids = _ids(arv)
+    assert ids.count({"type": "av-op-acao", "acao": "membro-desligar", "id": 1}) == 1
+
+
+def test_portfolio_row_sums_each_part():
+    vs = [_var(fase="real"), _var(ligacao_id=2, fase="real")]
+    est = {"real": {1: {"hoje": 50.0, "n": 1, "acerto": "1/1", "total": 120.0},
+                    2: {"hoje": -20.0, "n": 2, "acerto": "0/2", "total": None}}}
+    arv = OP.cartoes_por_conta(vs, None, est, demo_on=False)
+    rows = [textos(x) for x in arv if "op-var-pf" in classes(x)]
+    assert len(rows) == 2          # REAL and PAPEL
+    for part in ("Portfólio", "+R$ 30", "3", "33%", "+R$ 120"):
+        assert part in rows[0]
 
 
 def test_estatisticas_por_conta_hoje_op_acerto_e_total():

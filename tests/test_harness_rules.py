@@ -109,7 +109,7 @@ def test_nucleo_nao_cita_estrategia_especifica():
     ("core/optimizer.py", "mining"),
     ("core/busca/motor.py", "search"),
     ("core/ativo.py", "cme"),
-    ("core/portfolio.py", "portfolio"),
+    ("core/portfolio/__init__.py", "portfolio"),
     ("ui/callbacks.py", "ui"),
     # os pacotes que vieram das cascas carregam a mesma regra delas
     ("ui/components/ordens/base.py", "orders"),
@@ -139,7 +139,7 @@ TETO_LINHAS = 500
 GRANDES = {
     "captura.py": 1774, "core/ao_vivo.py": 895, "core/busca/motor.py": 532, "core/candidata.py": 875,
     "core/engine/execution.py": 723, "core/optimizer.py": 870, "core/ordem_teste.py": 587, "core/ordens.py": 1769,
-    "core/papel.py": 939, "core/plano.py": 585, "core/portfolio.py": 671,
+    "core/papel.py": 939, "core/plano.py": 585, "core/portfolio/__init__.py": 671,
     "core/wfa.py": 1548, "ordens_real.py": 550, "scripts/screens_reference.py": 683, "ui/assets/busca.js": 1064,
     "ui/assets/style.css": 2204, "ui/callbacks_ao_vivo.py": 595,
     "ui/callbacks_busca.py": 537, "ui/callbacks_candidata.py": 674,
@@ -387,7 +387,7 @@ def test_check_changes_tela(arquivo, trecho):
     ("core/conferencia_ordens.py", "Captura"),
     ("core/comandos.py", "Ordens real"),
     ("core/diario_ordens.py", "Ordens real"),
-    ("core/portfolio.py", "iniciar.bat"),
+    ("core/portfolio/__init__.py", "iniciar.bat"),
     ("ui/assets/style.css", "iniciar.bat"),
 ])
 def test_check_changes_diz_o_que_reabrir(arquivo, janela):

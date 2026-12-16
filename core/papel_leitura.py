@@ -59,12 +59,8 @@ from .leitura.resumo import (  # noqa: F401
     resumo,
     variantes,
 )
+from .leitura.interpolacao import _faixa, _interp, _marcos, _mediana  # noqa: F401
 from .leitura.esperado import (  # noqa: F401
-    _acumular,
-    _faixa,
-    _interp,
-    _marcos,
-    _mediana,
     _regua,
     _serie,
     curva_vs_esperado,
@@ -97,10 +93,8 @@ from .leitura.demo import (  # noqa: F401
 from .leitura.demo_resumo import (  # noqa: F401
     _CACHE_DEMO_DIA,
     _demo_do_dia,
-    _fator_pontos,
     _impressao_do_dia,
     _pregoes_demo,
-    comparativo_demo,
     envio_da_conta,
     nomes,
     operacoes_demo,

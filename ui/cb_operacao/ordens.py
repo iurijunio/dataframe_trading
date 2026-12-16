@@ -17,11 +17,8 @@ def register(app):
     # ------------------------------------------------- parte 4: a demo
     @app.callback(
         Output("av-op-ord-operacoes", "children"),
-        Output("av-op-ord-selo", "children"),
-        Output("av-op-ord-cmp", "children"),
         Output("av-op-ord-dados", "data"),
         Output("av-op-real-operacoes", "children"),
-        Output("av-op-ord-cmp-real", "children"),
         # o diário das ordens só muda quando `ordens_em` muda; o papel (o
         # par de cada operação) quando `av-op-versao` muda — nunca o pulso
         Input("av-op-ord-versao", "data"),

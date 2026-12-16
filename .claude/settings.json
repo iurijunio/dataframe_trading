@@ -2,7 +2,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|PowerShell|Read|Edit|Write|NotebookEdit|MultiEdit|mcp__Claude_Browser__preview_start",
+        "matcher": "Bash|PowerShell|Read|Edit|Write|NotebookEdit|MultiEdit|mcp__Claude_Browser__preview_start|Agent|Task|mcp__Claude_Browser__read_console_messages|mcp__Claude_Browser__read_network_requests|mcp__Claude_Browser__preview_logs|mcp__claude-in-chrome__read_console_messages|mcp__claude-in-chrome__read_network_requests",
         "hooks": [
           {
             "type": "command",
@@ -19,6 +19,27 @@
           {
             "type": "command",
             "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/new_file_notice.py\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/trim_output.py\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/session_size.py\"",
             "timeout": 5
           }
         ]

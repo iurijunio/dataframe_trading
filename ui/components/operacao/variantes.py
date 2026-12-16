@@ -8,6 +8,7 @@ from ..icones import icone
 
 from .base import _etiqueta, _rotulo, _rs, _sinal, amostra
 from .kpis import _barra
+from .portfolio_row import portfolio_row, total_stats
 
 
 # -------------------------------------------------------------- variantes
@@ -287,15 +288,15 @@ def _lapis_conta(v: dict, origem: str) -> html.Button:
                              f"{v.get('contratos_real') or 'do plano'}")
 
 
-def linha_da_conta(v: dict, origem: str, st: dict, armado) -> html.Div:
-    """Uma linha de uma parte (REAL, DEMO ou PAPEL): o resultado DA CONTA
-    (`st`), não o do papel. Pausar só na parte da fase da variante (a real
-    pausa a variante inteira); o ✎ muda os contratos daquela conta."""
+def linha_da_conta(v: dict, origem: str, st: dict, armado,
+                   pause_part: str) -> html.Div:
+    """One row of a part (REAL, DEMO or PAPEL) with that part's result (`st`).
+    Pause appears only in `pause_part`, so each variant has a single button; the
+    pencil edits the contracts of that account."""
     lig = v["ligacao_id"]
-    fase = v.get("fase") or "papel"
     ligada = bool(v.get("ligada", True))
     acoes = []
-    if fase == origem:
+    if origem == pause_part:
         if ligada:
             acoes.append(_botao("membro-desligar", lig, armado,
                                 "as operações dela deixam de contar a partir de "
@@ -325,35 +326,47 @@ def linha_da_conta(v: dict, origem: str, st: dict, armado) -> html.Div:
     ], className="op-var-linha" + ("" if ligada else " op-var-off"))
 
 
-def cartoes_por_conta(vs: list[dict], armado, estat: dict) -> list:
-    """O painel de variantes em partes: REAL (em cima), DEMO e, se houver
-    variante só no papel, PAPEL. Variante em fase real aparece na REAL e na
-    DEMO, cada uma com o resultado da própria conta (`estat`, de
-    `estatisticas`); na parte PAPEL o resultado é o do papel."""
+def _pause_part(v: dict, demo_on: bool) -> str:
+    """The part of the variant's stage; paper takes over a hidden demo part."""
+    fase = v.get("fase") or "papel"
+    return "papel" if fase == "demo" and not demo_on else fase
+
+
+def _paper_stats(v: dict) -> dict:
+    return {"hoje": v.get("hoje"), "n": v.get("n_ops"),
+            "acerto": v.get("acerto"), "total": v.get("acumulado")}
+
+
+def cartoes_por_conta(vs: list[dict], armado, estat: dict,
+                      demo_on: bool = True) -> list:
+    """The variants panel in parts: REAL, DEMO (only while demo sending is on)
+    and PAPEL. A real variant shows in each part with that account's result
+    (`estat`, from `estatisticas`); PAPEL lists every variant."""
     if not vs:
         return [_SEM_VARIANTES]
-    out = []
-    partes = (
+    partes = [
         ("real", "REAL", lambda v: v.get("fase") == "real",
          "nenhuma variante na fase real"),
         ("demo", "DEMO", lambda v: v.get("fase") in ("demo", "real"),
          "nenhuma variante na fase demo"),
-        ("papel", "PAPEL", lambda v: (v.get("fase") or "papel") == "papel", None),
-    )
+        ("papel", "PAPEL", lambda v: True, None),
+    ]
+    if not demo_on:
+        del partes[1]
+    out = []
     for origem, titulo, filtro, vazio in partes:
         linhas = [v for v in vs if filtro(v)]
-        if not linhas and vazio is None:
-            continue
         out.append(_parte_titulo(origem, titulo))
         if not linhas:
             out.append(html.P(vazio, className="op-vazio-txt"))
-        for v in linhas:
-            if origem == "papel":
-                st = {"hoje": v.get("hoje"), "n": v.get("n_ops"),
-                      "acerto": v.get("acerto"), "total": v.get("acumulado")}
-            else:
-                st = (estat.get(origem) or {}).get(v["ligacao_id"], _ST_VAZIO)
-            out.append(linha_da_conta(v, origem, st, armado))
+        stats = [_paper_stats(v) if origem == "papel"
+                 else (estat.get(origem) or {}).get(v["ligacao_id"], _ST_VAZIO)
+                 for v in linhas]
+        if linhas:
+            total = total_stats(stats)
+            out.append(portfolio_row(origem, total, _acerto(total["acerto"])))
+        out += [linha_da_conta(v, origem, st, armado, _pause_part(v, demo_on))
+                for v, st in zip(linhas, stats)]
     return out
 
 
@@ -401,7 +414,7 @@ def cabecalho_colunas():
                 "maioria das estratégias). Ruim: bem abaixo dele por vários "
                 "pregões. Um dia sozinho diz pouco."),
         _rotulo("Acumulado", "Papel desde o plano em vigor desta variante. "
-                "Bom: dentro da faixa esperada (veja Papel × esperado, Por "
+                "Bom: dentro da faixa esperada (veja Resultado × esperado, Por "
                 "variante). Ruim: abaixo do p10."),
         html.Span(),
     ], className="op-var-cols")
