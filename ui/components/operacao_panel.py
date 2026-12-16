@@ -81,21 +81,11 @@ from .operacao.operacoes import (  # noqa: F401
     tick_operacao,
 )
 from .operacao.situacao import (  # noqa: F401
-    _SO_CONTA,
     _TIPO_ALERTA,
-    _TOM_ETIQUETA,
-    _atraso,
-    _epoch_dia,
-    _fator,
-    _linha,
     _seg,
     _sep,
-    _tom_execucao,
-    curva_nota,
-    curva_series,
     faixa_situacao,
     lista_alertas,
-    tabela_comparativo,
 )
 from .operacao.bloco import (  # noqa: F401
     ABAS,
@@ -103,10 +93,16 @@ from .operacao.bloco import (  # noqa: F401
     _aba_diario,
     _aba_operacoes,
     _conta_curta,
-    _curva_papel_esperado,
     _sec_head,
     bloco,
     botoes_portfolio,
     cabecalho,
     interruptor_envio,
+)
+from .operacao.comparativo import selo_backtest, tabela_comparativo  # noqa: F401
+from .operacao.curvas import (  # noqa: F401
+    PARTES,
+    bloco_curvas,
+    curva_nota,
+    curva_series,
 )

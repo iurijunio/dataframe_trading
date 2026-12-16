@@ -14,8 +14,9 @@ from .. import data as D
 from ..callbacks_pregao import janela_inicial, voltar_para_agora
 from ..components import operacao_panel as OP
 
+from .curvas import FIT_JS
 from .dados import _ler, _visivel, acao, pulso, pulso_ordens
-from .montagem import juntar_demo, ler_curva, montar, serie_do_dia
+from .montagem import juntar_demo, montar, serie_do_dia
 
 
 def register(app):
@@ -137,33 +138,6 @@ def register(app):
         except (duckdb.Error, RuntimeError):
             raise PreventUpdate
         return OP.tabela_operacoes(juntar_demo(juntar_demo(ops, demo), real, "real"))
-
-    @app.callback(
-        Output("av-op-curva", "series"),
-        Output("av-op-curva-nota", "children"),
-        Output("av-op-curva-variante", "disabled"),
-        Output("av-op-curva-enquadrar", "data"),
-        Input("av-op-versao", "data"),
-        Input("av-op-portfolio", "value"),
-        Input("av-op-curva-modo", "value"),
-        Input("av-op-curva-variante", "value"),
-        Input("av-subtela", "value"),
-        Input("modo", "value"),
-    )
-    def curva_op(_versao, pid, modo_curva, lig, qual, modo):
-        if not _visivel(qual, modo) or pid is None:
-            raise PreventUpdate
-        por_variante = modo_curva == "variante"
-        if por_variante and lig is None:
-            return [], "escolha a variante ao lado", False, no_update
-        try:
-            c = ler_curva(pid, lig if por_variante else None)
-        except (duckdb.Error, RuntimeError):
-            raise PreventUpdate
-        # poucos pregões ficavam espremidos num canto: enquadra a curva
-        # inteira, depois de desenhada (ver o callback do navegador abaixo)
-        return (OP.curva_series(c), OP.curva_nota(c), not por_variante,
-                time.time())
 
     @app.callback(
         Output("av-op-grafico", "series"),
@@ -311,21 +285,6 @@ def register(app):
         Input("av-op-enquadrar", "data"),
         prevent_initial_call=True,
     )
-    app.clientside_callback(
-        """function (nonce) {
-            if (nonce) {
-                setTimeout(function () {
-                    window.dash_clientside.set_props('av-op-curva',
-                        {timeScaleAction: {action: 'fitContent', nonce: nonce}});
-                }, 350);
-            }
-            return window.dash_clientside.no_update;
-        }""",
-        Output("av-op-curva-caixa", "role"),
-        Input("av-op-curva-enquadrar", "data"),
-        prevent_initial_call=True,
-    )
-
     # As abas Operações | Diário | Avaliação: as três ficam montadas e só a
     # classe do contêiner diz qual aparece (dcc.Tabs desmontaria a fechada,
     # recriaria a curva e perderia a rolagem). Ao abrir a Avaliação a curva
@@ -336,9 +295,7 @@ def register(app):
             var qual = aba || 'operacoes';
             if (qual === 'avaliacao') {
                 setTimeout(function () {
-                    window.dash_clientside.set_props('av-op-curva',
-                        {timeScaleAction: {action: 'fitContent',
-                                           nonce: Date.now()}});
+""" + FIT_JS + """
                 }, 50);
             }
             return 'op-abas-corpo op-aba-' + qual;

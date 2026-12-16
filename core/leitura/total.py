@@ -5,8 +5,8 @@ from datetime import date
 
 from .base import _ligacoes
 from .pregao import _plano_do_dia, _pregao
-from .comparativo import _como_data, _custo_por_contrato, _metricas
-from .demo_resumo import _pregoes_demo
+from .comparativo import _metricas
+from .conta import liquido_fechada, operacoes_do_plano
 
 
 def total_por_ligacao(con, portfolio_id: int, dia: date,
@@ -22,17 +22,9 @@ def total_por_ligacao(con, portfolio_id: int, dia: date,
         if p is not None:
             planos[l["ligacao_id"]] = p
     linhas: dict[int, list] = {}
-    for d, parte in _pregoes_demo(con, portfolio_id, dia, origem):
-        for o in parte[1]:
-            p = planos.get(o["ligacao_id"])
-            if p is None or o.get("plano_id") != int(p["plano_id"]):
-                continue
-            vale = _como_data(p.get("vale_a_partir"))
-            if vale is not None and d < vale:
-                continue
-            if o["situacao"] != "fechada" or o["resultado"] is None:
-                continue
-            ctr = float(o["contratos"] or 0)
-            liq = o["resultado"] - _custo_por_contrato(p) * ctr
-            linhas.setdefault(o["ligacao_id"], []).append((liq, ctr, o["pontos"]))
+    for _d, o, p in operacoes_do_plano(con, portfolio_id, dia, planos, origem):
+        liquido = liquido_fechada(o, p)
+        if liquido is not None:
+            linhas.setdefault(o["ligacao_id"], []).append(
+                (liquido, float(o["contratos"] or 0), o["pontos"]))
     return {lig: _metricas(v) for lig, v in linhas.items()}

@@ -1818,7 +1818,6 @@ body{
 .op-aval-grade{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;
   align-items:start;}
 .op-aval-bloco{min-width:0;}
-.op-aval-curva .op-curva-nota{padding:0 14px;}
 
 @media (max-width:1279px){
   .op-grade{grid-template-columns:minmax(0,1fr);}

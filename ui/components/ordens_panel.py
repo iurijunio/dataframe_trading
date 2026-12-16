@@ -86,12 +86,9 @@ from .ordens.operacoes import (  # noqa: F401
     operacoes_demo,
 )
 from .ordens.avaliacao import (  # noqa: F401
-    _fator,
     avaliacao,
     contratos_antes,
     custo_stop_texto,
     editor_contratos,
     ler_contratos,
-    selo_backtest,
-    tabela_papel_demo,
 )

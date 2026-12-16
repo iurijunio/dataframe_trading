@@ -26,7 +26,7 @@ def montar(pid, armado, filtro_atual, curva_atual) -> tuple:
         pf = next((p for p in pfs if p["portfolio_id"] == pid), None)
         if pf is None:
             return pfs, None, None, None, None, None, None, None, None, None, \
-                None, None, None
+                None, None, None, None
         res = PL.resumo(con, pid, dia)
         vs = PL.variantes(con, pid, dia)
         ops = PL.operacoes_do_dia(con, pid, dia)
@@ -51,10 +51,11 @@ def montar(pid, armado, filtro_atual, curva_atual) -> tuple:
                            PL.total_por_ligacao(con, pid, dia, origem))
                   for origem in ("demo", "real")}
         return (pfs, pf, res, vs, ops, alertas, comp, c_pf, faixas, envio,
-                comp_real, envio_real, contas)
+                comp_real, envio_real, contas,
+                PL.situacao_backtest(con, pid, dia))
 
     (pfs, pf, res, vs, ops, alertas, comp, c_pf, faixas, envio,
-     comp_real, envio_real, contas) = _ler(ler)
+     comp_real, envio_real, contas, backtest) = _ler(ler)
     if pf is None:
         msg = ("nenhum portfólio ainda — crie um na tela Portfólio e ligue em "
                "Ao vivo › Estratégias" if not pfs else "escolha um portfólio")
@@ -92,10 +93,11 @@ def montar(pid, armado, filtro_atual, curva_atual) -> tuple:
         kpis = OP.kpis(res, ops, esperado, nomes)
     return (cab, botoes, kpis,
             OP.cabecalho_colunas_conta() if vs else [],
-            OP.cartoes_por_conta(vs, armado, estat),
+            OP.cartoes_por_conta(vs, armado, estat, demo_on=bool(envio)),
             OP.risco_dia(res) if vs else [],
             OP.lista_alertas(alertas, nomes),
-            OP.tabela_comparativo({**comp, "real": (comp_real or {}).get("demo")}),
+            OP.tabela_comparativo({**comp, "real": (comp_real or {}).get("demo")},
+                                  backtest),
             vars_,
             _opcoes_filtro(vars_), filtro,
             [{"label": v["nome"], "value": v["ligacao_id"]} for v in vars_],
@@ -118,11 +120,26 @@ def juntar_demo(ops: list[dict], demo: list[dict],
     return out
 
 
-def ler_curva(pid, lig) -> dict:
-    """A curva papel × esperado do pregão que a tela mostra (o mesmo `dia`
-    de `montar`); `lig` None é o portfólio inteiro."""
+def ler_curva(pid, lig, origem: str = "papel") -> dict:
+    """A curva × esperado do pregão que a tela mostra (o mesmo `dia` de
+    `montar`); `lig` None é o portfólio inteiro."""
     dia = D.dia_do_pregao(D.estado_captura())
-    return _ler(lambda con: PL.curva_vs_esperado(con, pid, lig, dia=dia))
+    return _ler(lambda con: PL.curva_vs_esperado(con, pid, lig, dia=dia,
+                                                 origem=origem))
+
+
+def ler_curvas(pid, lig) -> tuple[dict, bool]:
+    """({origem: curva}, envio da demo ligado) para os três gráficos."""
+    dia = D.dia_do_pregao(D.estado_captura())
+
+    def ler(con):
+        demo = con.execute("SELECT conta_demo_id FROM portfolios WHERE "
+                           "portfolio_id = ?", [pid]).fetchone()
+        curvas = {origem: PL.curva_vs_esperado(con, pid, lig, dia=dia,
+                                               origem=origem)
+                  for origem, *_ in OP.PARTES}
+        return curvas, bool(PL.envio_da_conta(con, demo and demo[0]))
+    return _ler(ler)
 
 
 def _opcoes_filtro(vars_):

@@ -470,7 +470,7 @@ def test_regua_nao_anda_com_a_variante_desligada_o_dia_todo(cenario):
     assert c["mediana"] == pytest.approx([0, 2, 2])
 
 
-def test_curva_do_portfolio_soma_medianas_sem_faixa(cenario):
+def test_curva_do_portfolio_soma_medianas_e_estima_a_faixa(cenario):
     with _ler() as con:
         c = L.curva_vs_esperado(con, 1, hoje=DIA)
     assert c["dias"] == [date(2026, 9, 29), date(2026, 9, 30),
@@ -481,7 +481,8 @@ def test_curva_do_portfolio_soma_medianas_sem_faixa(cenario):
     # beta sem expectativa fica fora
     hoje = 10 * (3 + F_HOJE) + 2 * (1 + F_HOJE)
     assert c["mediana"] == pytest.approx([10, 20, 32, hoje])
-    assert c["p10"] is None and c["p90"] is None
+    assert c["p10"][-1] < c["mediana"][-1] < c["p90"][-1]
+    # com variante sem expectativa não dá para dizer em que faixa está
     assert c["faixa_atual"] is None
     assert c["diferenca_mediana"] == pytest.approx(201 - hoje)
     assert "1 variante" in c["aviso"]
@@ -941,7 +942,7 @@ def test_leitores_por_origem_nao_misturam_demo_e_real(cenario_demo):
     # um evento da real no mesmo pregão e na mesma ligação da demo: cada
     # origem só enxerga os seus (a tela da demo nunca mostra o da real)
     with _ler() as con:
-        demo_antes = L.comparativo_demo(con, 5, dia=HOJE_DEMO, hoje=HOJE_DEMO)
+        demo_antes = L.comparativo(con, 5, dia=HOJE_DEMO)
     with db.connect_write() as con:
         con.execute(
             "INSERT INTO ordens_eventos (evento_id, quando, tipo, conta_id, "
@@ -952,12 +953,46 @@ def test_leitores_por_origem_nao_misturam_demo_e_real(cenario_demo):
     with _ler() as con:
         so_real = L.eventos_ordens(con, 5, HOJE_DEMO, "real")
         so_demo = L.eventos_ordens(con, 5, HOJE_DEMO)
-        cmp_real = L.comparativo_demo(con, 5, dia=HOJE_DEMO, hoje=HOJE_DEMO,
-                                      origem="real")
-        demo_depois = L.comparativo_demo(con, 5, dia=HOJE_DEMO, hoje=HOJE_DEMO)
+        cmp_real = L.comparativo(con, 5, dia=HOJE_DEMO, origem="real")
+        demo_depois = L.comparativo(con, 5, dia=HOJE_DEMO)
     assert [e["evento_id"] for e in so_real] == ["real-20261016-000001"]
     assert all(e["evento_id"].startswith("demo-") for e in so_demo)
     assert len(so_demo) > 0
     # a real tem um "enviando" e nenhuma operação fechada; a demo não muda
-    assert cmp_real["pregoes"] == 1 and cmp_real["demo"]["n"] == 0
+    assert cmp_real["demo"]["n"] == 0
     assert demo_depois == demo_antes
+
+
+def test_account_curve_scales_the_expectation_by_its_contracts(cenario_demo):
+    with db.connect_write() as con:
+        con.execute("UPDATE planos_operacao SET expectativa = ? WHERE plano_id = 52",
+                    [json.dumps({"3_meses": {"pregoes": 63, "p10": -63.0,
+                                             "p50": 630.0, "p90": 1260.0}})])
+    with _ler() as con:
+        um = L.curva_vs_esperado(con, 5, dia=HOJE_DEMO, hoje=date(2026, 10, 20),
+                                 origem="demo")
+    with db.connect_write() as con:
+        con.execute("UPDATE portfolio_membros SET contratos_demo = 3")
+    with _ler() as con:
+        tres = L.curva_vs_esperado(con, 5, dia=HOJE_DEMO, hoje=date(2026, 10, 20),
+                                   origem="demo")
+        real = L.curva_vs_esperado(con, 5, dia=HOJE_DEMO, hoje=date(2026, 10, 20),
+                                   origem="real")
+    # only the plan in force counts, net of costs (59,50 + 58,50)
+    assert um["dias"] == [HOJE_DEMO] and um["papel"] == pytest.approx([118.0])
+    assert um["mediana"][-1] > 0
+    assert tres["mediana"][-1] == pytest.approx(3 * um["mediana"][-1])
+    assert real["dias"] == []
+    with db.connect_write() as con:
+        con.execute("UPDATE portfolio_membros SET contratos_real = 5, "
+                    "contratos_demo = NULL")
+    with _ler() as con:
+        plano = L.curva_vs_esperado(con, 5, dia=HOJE_DEMO,
+                                    hoje=date(2026, 10, 20), origem="demo")
+    assert plano["mediana"] == pytest.approx(um["mediana"])
+
+
+def test_comparativo_conta_perdidas_e_chamados(cenario_demo):
+    with _ler() as con:
+        demo = L.comparativo(con, 5, dia=HOJE_DEMO)["demo"]
+    assert demo["perdidas"] == 0 and demo["chamados"] == 0

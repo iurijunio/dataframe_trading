@@ -1,0 +1,9 @@
+/* evaluation tab: three charts side by side and a striped comparison table */
+.op-curvas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0 12px;}
+.op-curva-col{min-width:0;}
+.op-curva-titulo{display:flex;align-items:baseline;gap:8px;padding:4px 14px 0;
+  font-size:var(--fs-sm);white-space:nowrap;overflow:hidden;}
+#av-bloco-operacao .op-curva-titulo .op-curva-nota{padding:0;overflow:hidden;text-overflow:ellipsis;}
+#av-bloco-operacao .op-cmp tbody tr:not(.op-cmp-grupo):nth-child(even)>td{background:rgba(255,255,255,.028);}
+#av-bloco-operacao .op-cmp tbody tr:not(.op-cmp-grupo):hover>td{background:rgba(255,255,255,.055);}
+@media (max-width:1100px){.op-curvas{grid-auto-flow:row;grid-auto-columns:auto;}}

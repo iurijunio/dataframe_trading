@@ -47,19 +47,6 @@ def test_contratos_da_demo_sem_virgula_sobrando():
     assert OP._ctr_demo({"contratos": None}) == "—"
 
 
-@pytest.mark.parametrize("extra, esperado", [
-    (0.04, "0"), (-0.04, "0"), (0.3, "+0,3"), (-0.5, "-0,5")])
-def test_papel_x_demo_diferenca_sem_mais_zero(extra, esperado):
-    cmp = {"pregoes": 2,
-           "papel": {"n": 2, "derrapagem": 1.0},
-           "demo": {"n": 2, "derrapagem": 1.0 + extra, "derrapagem_extra": extra}}
-    t = _texto(OR.tabela_papel_demo(cmp))
-    i = t.index("Derrapagem média por ponta")
-    trecho = t[i:i + 70]
-    assert "+0 " not in trecho and "+0tick" not in trecho and "-0,0" not in trecho
-    assert trecho.rstrip().endswith(esperado) or f"tick{esperado}" in trecho
-
-
 def _derrapagem_media(v) -> str:
     demo = {"n": 2, "resultado_por_contrato": 59.0, "pontos_por_operacao": 302.5,
             "fator_lucro": 2.0, "acerto": 1.0, "contratos_por_operacao": 1.0,
